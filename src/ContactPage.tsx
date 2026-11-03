@@ -59,7 +59,7 @@ export default function ContactPage({ onNavigate, onOpenBooking }: ContactPagePr
   const faqs = [
     {
       q: 'How can I book an appointment?',
-      a: "You can book directly by clicking the 'Book an Appointment' button on our website, calling us at +91 98765 43210, or messaging us directly on WhatsApp.",
+      a: "You can book directly by clicking the 'Book an Appointment' button on our website, calling us at +91 79803 57947, or messaging us directly on WhatsApp.",
     },
     {
       q: 'What are your salon timings?',
@@ -219,10 +219,10 @@ export default function ContactPage({ onNavigate, onOpenBooking }: ContactPagePr
               CALL US
             </div>
             <a
-              href="tel:+919876543210"
+              href="tel:+917980357947"
               className="text-[#33302E] text-[13px] hover:text-[#83453B] transition-colors"
             >
-              +91 98765 43210
+              +91 79803 57947
             </a>
           </motion.div>
 
@@ -469,10 +469,10 @@ export default function ContactPage({ onNavigate, onOpenBooking }: ContactPagePr
                       Call Us
                     </div>
                     <a
-                      href="tel:+919876543210"
+                      href="tel:+917980357947"
                       className="text-[#4A4542] text-[13px] hover:text-[#83453B] transition-colors"
                     >
-                      +91 98765 43210
+                      +91 79803 57947
                     </a>
                   </div>
                 </div>
