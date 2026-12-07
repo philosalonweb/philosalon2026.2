@@ -745,28 +745,28 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
   }, [filteredServices]);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#260805] font-sans selection:bg-[#83453B] selection:text-white">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#260805] font-sans selection:bg-[#83453B] selection:text-white overflow-x-hidden">
       {/* 1. Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#ECE4DF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-3 cursor-pointer text-left"
+            className="flex items-center gap-3 cursor-pointer text-left shrink-0"
             aria-label="Philo Hairdressing & Makeup Studio Home"
           >
             <img
               src="https://res.cloudinary.com/kbiolcw6/image/upload/v1793619002/For_Print_Green_logo_wvplyi.png"
               alt="Philo Hairdressing & Makeup Studio"
-              className="h-10 sm:h-11 w-auto object-contain"
+              className="h-8 sm:h-11 w-auto object-contain"
             />
           </button>
 
-          <nav className="flex items-center gap-2 sm:gap-4">
+          <nav className="flex items-center gap-1.5 sm:gap-4">
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="text-xs uppercase tracking-[0.18em] px-3 py-2 text-[#6F6864] hover:text-[#260805] transition-colors cursor-pointer"
+              className="text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.18em] px-2 sm:px-3 py-2 text-[#6F6864] hover:text-[#260805] transition-colors cursor-pointer"
             >
               Home
             </button>
@@ -788,19 +788,20 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
               href={OFFICIAL_PDF_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs uppercase tracking-[0.16em] font-medium text-[#83453B] hover:text-[#260805] transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 sm:px-3.5 py-2 text-xs uppercase tracking-[0.16em] font-medium text-[#83453B] hover:text-[#260805] transition-colors"
               title="Download official PDF price list"
             >
-              <Download size={13} />
+              <Download size={14} />
               <span className="hidden sm:inline">Official PDF</span>
             </a>
             <button
               type="button"
               onClick={() => handleBookingClick('General Consultation')}
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs uppercase tracking-[0.18em] font-semibold bg-[#260805] text-white hover:bg-[#83453B] rounded-full transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 text-[10.5px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] font-semibold bg-[#260805] text-white hover:bg-[#83453B] rounded-full transition-all shadow-xs cursor-pointer whitespace-nowrap"
             >
-              <Calendar size={13} />
-              <span>Book Appointment</span>
+              <Calendar size={12} className="shrink-0" />
+              <span>Book</span>
+              <span className="hidden sm:inline">Appointment</span>
             </button>
           </nav>
         </div>
@@ -845,7 +846,7 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
       </section>
 
       {/* 3. Simple Classic Category Filter & Search Bar */}
-      <section className="sticky top-20 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#ECE4DF]">
+      <section className="sticky top-16 sm:top-20 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#ECE4DF]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-3">
           {/* Classic Underline/Pill Tabs */}
           <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar w-full md:w-auto pb-1 md:pb-0">
@@ -1122,8 +1123,8 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
                         </div>
 
                         {/* Price and Action Buttons */}
-                        <div className="flex items-center md:flex-col md:items-end justify-between gap-2 shrink-0 pt-2 md:pt-0">
-                          <div className="font-heading text-sm sm:text-[15px] font-semibold text-[#260805] text-right">
+                        <div className="flex flex-wrap items-center md:flex-col md:items-end justify-between gap-2 shrink-0 pt-2 md:pt-0">
+                          <div className="font-heading text-sm sm:text-[15px] font-semibold text-[#260805] text-left md:text-right break-words max-w-full">
                             {svc.price}
                           </div>
                           <div className="flex items-center gap-1.5">

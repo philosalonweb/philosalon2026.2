@@ -14,7 +14,6 @@ import {
   Video,
   Play,
   Film,
-  Trash2,
   Upload,
   Layers,
   ShieldCheck,
@@ -22,7 +21,6 @@ import {
 import Footer from './components/Footer.tsx';
 import type { CustomMediaItem } from './utils/galleryStorage.ts';
 import { useStudio } from './context/StudioContext.tsx';
-import { deleteGalleryItemFromFirestore } from './utils/studioFirestore.ts';
 
 const luxuryEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -525,27 +523,21 @@ const clientTransformations = [
 export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPageProps) {
   const {
     liveGalleryItems: customItems,
-    firestoreGalleryIds,
     isAdmin,
     openAdminModal,
-    refreshGallery,
   } = useStudio();
   const [selectedBox, setSelectedBox] = useState<GalleryItem | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'photo'>('all');
-  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
 
-  const handleCardDelete = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!isAdmin || !firestoreGalleryIds.has(id)) return;
-    if (deletingItemId === id) {
-      await deleteGalleryItemFromFirestore(id);
-      setDeletingItemId(null);
-      await refreshGallery();
-    } else {
-      setDeletingItemId(id);
-    }
-  };
+  useEffect(() => {
+    if (!selectedBox) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedBox(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedBox]);
 
   // Secret 2-click gesture on "GALLERY" to open Owner Studio Portal (Photos & Videos tab)
   const galleryClickCountRef = useRef(0);
@@ -632,21 +624,21 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: luxuryEase }}
-        className="w-full bg-white pt-6 pb-6 px-6 sm:px-10 lg:px-16"
+        className="w-full bg-white pt-4 pb-4 sm:pt-6 sm:pb-6 px-4 sm:px-10 lg:px-16"
       >
         {/* Top bar with Logo on TOP LEFT and Book Appointment on TOP RIGHT */}
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-3 sm:gap-4">
           {/* Logo on TOP LEFT */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="transition-transform duration-200 hover:scale-[1.02] cursor-pointer flex items-center"
+            className="transition-transform duration-200 hover:scale-[1.02] cursor-pointer flex items-center shrink-0"
             title="Philo Salon Home"
           >
             <img
               src="/assets/salon/for_print_green_logo_v2.png"
               alt="Philo Hairdressing and Make Up Studio"
-              className="h-8 sm:h-9 md:h-10 w-auto object-contain"
+              className="h-7 sm:h-9 md:h-10 w-auto object-contain"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src =
                   'https://res.cloudinary.com/kbiolcw6/image/upload/v1793619002/For_Print_Green_logo_wvplyi.png';
@@ -661,18 +653,18 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.2 }}
-            className="bg-[#83453B] hover:bg-[#723A31] text-white text-[11px] sm:text-[12px] font-semibold tracking-[0.18em] uppercase py-2.5 px-6 sm:px-7 rounded-full transition-colors duration-200 shadow-xs cursor-pointer"
+            className="bg-[#83453B] hover:bg-[#723A31] text-white text-[10px] sm:text-[12px] font-semibold tracking-[0.12em] sm:tracking-[0.18em] uppercase py-2 px-4 sm:py-2.5 sm:px-7 rounded-full transition-colors duration-200 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             BOOK AN APPOINMENT
           </motion.button>
         </div>
 
         {/* Centered navigation links */}
-        <nav className="max-w-[1400px] mx-auto flex items-center justify-center flex-wrap gap-x-6 sm:gap-x-9 gap-y-2 text-[12px] sm:text-[13px] tracking-[0.24em] text-[#34302E] font-normal pt-4 uppercase">
+        <nav className="max-w-[1400px] mx-auto flex items-center justify-center flex-wrap gap-x-3 sm:gap-x-9 gap-y-1.5 sm:gap-y-2 text-[11px] sm:text-[13px] tracking-[0.14em] sm:tracking-[0.24em] text-[#34302E] font-normal pt-3 sm:pt-4 uppercase">
           <button
             type="button"
             onClick={() => onNavigate('about')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             ABOUT
           </button>
@@ -681,7 +673,7 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
           <button
             type="button"
             onClick={() => onNavigate('services')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             SERVICES
           </button>
@@ -694,7 +686,7 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
               onNavigate('gallery');
             }}
             onDoubleClick={() => openAdminModal('gallery')}
-            className="text-[#83453B] font-semibold tracking-[0.24em] py-1 cursor-pointer transition-colors select-none"
+            className="text-[#83453B] font-semibold tracking-[0.14em] sm:tracking-[0.24em] py-1 cursor-pointer transition-colors select-none"
             title="Gallery (Click 2 times to open Owner Portal)"
           >
             GALLERY
@@ -704,7 +696,7 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
           <button
             type="button"
             onClick={() => onNavigate('location')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             LOCATION
           </button>
@@ -713,7 +705,7 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
           <button
             type="button"
             onClick={() => onNavigate('contact')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             CONTACT
           </button>
@@ -944,42 +936,6 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
                       <span className="tracking-wider uppercase">
                         {item.type === 'video' ? 'Watch Clip ▶' : 'View Full Photo →'}
                       </span>
-                      {isAdmin && firestoreGalleryIds.has(item.id) && (
-                        deletingItemId === item.id ? (
-                          <div
-                            className="flex items-center gap-1.5 animate-in fade-in"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              onClick={(e) => handleCardDelete(item.id, e)}
-                              className="bg-red-600 hover:bg-red-700 text-white text-[10.5px] font-bold px-2.5 py-1 rounded-md transition-colors cursor-pointer shadow-xs"
-                            >
-                              Confirm Delete
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDeletingItemId(null);
-                              }}
-                              className="text-gray-500 hover:text-black text-[10.5px] bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-md transition-colors cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => handleCardDelete(item.id, e)}
-                            className="inline-flex items-center gap-1 text-red-500 hover:text-white hover:bg-red-600 bg-red-50 px-2 py-1 rounded-md transition-colors cursor-pointer"
-                            title="Delete upload"
-                          >
-                            <Trash2 size={13} />
-                            <span className="text-[10.5px] font-medium">Delete</span>
-                          </button>
-                        )
-                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -1605,96 +1561,63 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
       {/* Bottom Monochrome Footer matching reference design */}
       <Footer onNavigate={onNavigate} onOpenBooking={onOpenBooking} />
 
-      {/* Interactive Modal / Lightbox when any Gallery Item is clicked */}
+      {/* Pure Full-Image / Full-Video Lightbox (No title, description, or overlays) */}
       <AnimatePresence>
         {selectedBox && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 20 }}
-              transition={{ duration: 0.3, ease: luxuryEase }}
-              className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#D8C4B8]/40"
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={() => setSelectedBox(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/95 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Full screen media viewer"
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedBox(null);
+              }}
+              aria-label="Close full image"
+              className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 bg-white/15 hover:bg-white/30 text-white p-2.5 rounded-full transition-colors cursor-pointer backdrop-blur-xs"
             >
-              {/* Modal Image/Video Header */}
-              <div className="relative w-full h-72 sm:h-80 bg-neutral-900 overflow-hidden flex items-center justify-center">
-                {selectedBox.type === 'video' ? (
-                  <video
-                    src={selectedBox.mediaUrl || selectedBox.image}
-                    controls
-                    autoPlay
-                    playsInline
-                    className="w-full h-full object-contain bg-black"
-                  />
-                ) : (
-                  <img
-                    src={selectedBox.image}
-                    alt={selectedBox.title}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = selectedBox.fallback;
-                    }}
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#260805] via-transparent to-black/40 pointer-events-none" />
-                <button
-                  type="button"
-                  onClick={() => setSelectedBox(null)}
-                  className="absolute top-4 right-4 bg-black/60 hover:bg-black text-white p-2 rounded-full transition-colors cursor-pointer z-10"
-                >
-                  <X size={18} />
-                </button>
-                <div className="absolute bottom-4 left-6 right-6 z-10">
-                  <span className="text-[10px] tracking-[0.24em] uppercase text-[#D8C4B8] font-semibold block">
-                    {selectedBox.category}
-                  </span>
-                  <h3 className="text-xl font-heading text-white tracking-wide">
-                    {selectedBox.title}
-                  </h3>
-                </div>
-              </div>
+              <X size={22} />
+            </button>
 
-              {/* Modal Body */}
-              <div className="p-6 sm:p-8 space-y-5">
-                <p className="text-[#4E4845] text-[14px] leading-relaxed font-light">
-                  {selectedBox.description}
-                </p>
-
-                <div className="bg-[#FAF7F5] rounded-xl p-4 border border-[#EBE3DE] flex items-center justify-between">
-                  <div>
-                    <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#320805]">
-                      Experience This Craft
-                    </div>
-                    <div className="text-[12px] text-[#6F6864] mt-0.5">
-                      Consult with our master stylists at any Philo branch.
-                    </div>
-                  </div>
-                  <Sparkles size={22} className="text-[#83453B] shrink-0" />
-                </div>
-
-                <div className="flex items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedBox(null);
-                      onOpenBooking();
-                    }}
-                    className="flex-1 bg-[#83453B] hover:bg-[#723A31] text-white font-medium text-[12px] tracking-[0.18em] uppercase py-3 rounded-full flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md"
-                  >
-                    <Calendar size={15} />
-                    BOOK CONSULTATION
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBox(null)}
-                    className="px-5 py-3 rounded-full border border-[#D8C4B8] text-[#4E4845] hover:bg-[#FAF7F5] text-[12px] tracking-[0.18em] uppercase font-medium transition-colors cursor-pointer"
-                  >
-                    CLOSE
-                  </button>
-                </div>
-              </div>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.25, ease: luxuryEase }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex items-center justify-center max-w-[96vw] max-h-[92vh]"
+            >
+              {selectedBox.type === 'video' ? (
+                <video
+                  src={selectedBox.mediaUrl || selectedBox.image}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="max-w-[96vw] max-h-[90vh] w-auto h-auto rounded-lg shadow-2xl bg-black"
+                />
+              ) : (
+                <img
+                  src={selectedBox.image}
+                  alt=""
+                  className="max-w-[96vw] max-h-[92vh] w-auto h-auto object-contain rounded-sm shadow-2xl select-none"
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (selectedBox.fallback && img.src !== selectedBox.fallback) {
+                      img.src = selectedBox.fallback;
+                    }
+                  }}
+                />
+              )}
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 

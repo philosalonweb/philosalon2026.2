@@ -244,9 +244,14 @@ export async function saveServiceToFirestore(
   if (!price) throw new Error('Service price is required.');
 
   const path = `services/${cleanId}`;
+  const docRef = doc(db, 'services', cleanId);
+  let docExists = existsInDb;
   try {
-    if (existsInDb) {
-      await updateDoc(doc(db, 'services', cleanId), {
+    const existingSnap = await getDoc(docRef);
+    docExists = existingSnap.exists();
+
+    if (docExists) {
+      await updateDoc(docRef, {
         name,
         section,
         sectionLabel,
@@ -260,7 +265,7 @@ export async function saveServiceToFirestore(
         updatedAt: serverTimestamp(),
       });
     } else {
-      await setDoc(doc(db, 'services', cleanId), {
+      await setDoc(docRef, {
         id: cleanId,
         name,
         section,
@@ -291,7 +296,7 @@ export async function saveServiceToFirestore(
       isFromCloud: true,
     };
   } catch (error) {
-    handleFirestoreError(error, existsInDb ? OperationType.UPDATE : OperationType.CREATE, path);
+    handleFirestoreError(error, docExists ? OperationType.UPDATE : OperationType.CREATE, path);
   }
 }
 
@@ -414,9 +419,14 @@ export async function saveGalleryItemToFirestore(
   }
 
   const path = `galleryItems/${cleanId}`;
+  const docRef = doc(db, 'galleryItems', cleanId);
+  let docExists = existsInDb;
   try {
-    if (existsInDb) {
-      await updateDoc(doc(db, 'galleryItems', cleanId), {
+    const existingSnap = await getDoc(docRef);
+    docExists = existingSnap.exists();
+
+    if (docExists) {
+      await updateDoc(docRef, {
         type: item.type,
         title,
         category,
@@ -431,7 +441,7 @@ export async function saveGalleryItemToFirestore(
         updatedAt: serverTimestamp(),
       });
     } else {
-      await setDoc(doc(db, 'galleryItems', cleanId), {
+      await setDoc(docRef, {
         id: cleanId,
         type: item.type,
         title,
@@ -464,7 +474,7 @@ export async function saveGalleryItemToFirestore(
       tag,
     };
   } catch (error) {
-    handleFirestoreError(error, existsInDb ? OperationType.UPDATE : OperationType.CREATE, path);
+    handleFirestoreError(error, docExists ? OperationType.UPDATE : OperationType.CREATE, path);
   }
 }
 
@@ -524,16 +534,21 @@ export async function saveStudioMediaConfig(
   }
 
   const path = 'studioSettings/mediaConfig';
+  const docRef = doc(db, 'studioSettings', 'mediaConfig');
+  let docExists = existsInDb;
   try {
-    if (existsInDb) {
-      await updateDoc(doc(db, 'studioSettings', 'mediaConfig'), {
+    const existingSnap = await getDoc(docRef);
+    docExists = existingSnap.exists();
+
+    if (docExists) {
+      await updateDoc(docRef, {
         cloudinaryCloudName: cleanCloud,
         cloudinaryUploadPreset: cleanPreset,
         updatedBy: uid,
         updatedAt: serverTimestamp(),
       });
     } else {
-      await setDoc(doc(db, 'studioSettings', 'mediaConfig'), {
+      await setDoc(docRef, {
         id: 'mediaConfig',
         cloudinaryCloudName: cleanCloud,
         cloudinaryUploadPreset: cleanPreset,
@@ -548,7 +563,7 @@ export async function saveStudioMediaConfig(
       existsInDb: true,
     };
   } catch (error) {
-    handleFirestoreError(error, existsInDb ? OperationType.UPDATE : OperationType.CREATE, path);
+    handleFirestoreError(error, docExists ? OperationType.UPDATE : OperationType.CREATE, path);
   }
 }
 

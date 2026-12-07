@@ -509,21 +509,21 @@ export default function App() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: luxuryEase }}
-            className="w-full bg-white pt-6 pb-6 px-6 sm:px-10 lg:px-16"
+            className="w-full bg-white pt-4 pb-4 sm:pt-6 sm:pb-6 px-4 sm:px-10 lg:px-16"
           >
             {/* Top bar with Logo on TOP LEFT and Book Appointment on TOP RIGHT */}
-            <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
+            <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-3 sm:gap-4">
               {/* Logo on TOP LEFT */}
               <button
                 type="button"
                 onClick={() => handleNavigate('home')}
-                className="transition-transform duration-200 hover:scale-[1.02] cursor-pointer flex items-center"
+                className="transition-transform duration-200 hover:scale-[1.02] cursor-pointer flex items-center shrink-0"
                 title="Philo Salon Home"
               >
                 <img
                   src="/assets/salon/for_print_green_logo_v2.png"
                   alt="Philo Hairdressing and Make Up Studio"
-                  className="h-8 sm:h-9 md:h-10 w-auto object-contain"
+                  className="h-7 sm:h-9 md:h-10 w-auto object-contain"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src =
                       'https://res.cloudinary.com/kbiolcw6/image/upload/v1793619002/For_Print_Green_logo_wvplyi.png';
@@ -538,14 +538,14 @@ export default function App() {
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ duration: 0.2 }}
-                className="bg-[#83453B] hover:bg-[#723A31] text-white text-[11px] sm:text-[12px] font-semibold tracking-[0.18em] uppercase py-2.5 px-6 sm:px-7 rounded-full transition-colors duration-200 shadow-xs cursor-pointer"
+                className="bg-[#83453B] hover:bg-[#723A31] text-white text-[10px] sm:text-[12px] font-semibold tracking-[0.12em] sm:tracking-[0.18em] uppercase py-2 px-4 sm:py-2.5 sm:px-7 rounded-full transition-colors duration-200 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
               >
                 BOOK AN APPOINMENT
               </motion.button>
             </div>
 
             {/* Centered navigation links */}
-            <nav className="max-w-[1400px] mx-auto flex items-center justify-center flex-wrap gap-x-6 sm:gap-x-9 gap-y-2 text-[12px] sm:text-[13px] tracking-[0.24em] text-[#34302E] font-normal pt-4 uppercase">
+            <nav className="max-w-[1400px] mx-auto flex items-center justify-center flex-wrap gap-x-3 sm:gap-x-9 gap-y-1.5 sm:gap-y-2 text-[11px] sm:text-[13px] tracking-[0.14em] sm:tracking-[0.24em] text-[#34302E] font-normal pt-3 sm:pt-4 uppercase">
               {['ABOUT', 'SERVICES', 'GALLERY', 'LOCATION', 'CONTACT'].map((item, idx, arr) => (
                 <React.Fragment key={item}>
                   <button
@@ -571,7 +571,7 @@ export default function App() {
                         setCurrentPage('gallery');
                       }
                     }}
-                    className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 inline-block cursor-pointer"
+                    className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 inline-block cursor-pointer"
                   >
                     {item}
                   </button>
@@ -603,51 +603,53 @@ export default function App() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20 pointer-events-none" />
 
         {/* Hero Overlay Branding & Quick Actions */}
-        <div className="absolute bottom-6 sm:bottom-10 left-6 sm:left-12 lg:left-16 z-10 max-w-xl text-white">
+        <div className="absolute inset-x-0 bottom-5 sm:bottom-10 px-4 sm:px-12 lg:px-16 z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="max-w-xl text-white">
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2, ease: luxuryEase }}
+              className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[9.5px] sm:text-[11px] tracking-[0.18em] sm:tracking-[0.24em] uppercase text-white/90 mb-2.5 sm:mb-3"
+            >
+              <Sparkles size={12} className="text-[#E5B582] shrink-0" />
+              <span>Philo Editorial Collection • 2026 / 2027</span>
+            </motion.div>
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.35, ease: luxuryEase }}
+              className="font-heading text-2xl sm:text-4xl md:text-5xl lg:text-[54px] leading-[1.08] tracking-tight uppercase font-light text-white drop-shadow-md"
+            >
+              Where Beauty <br />
+              <span className="font-normal italic">Meets Artistry.</span>
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.45, ease: luxuryEase }}
+              className="text-white/85 text-[12px] sm:text-[14px] font-light tracking-wide mt-2 max-w-md hidden sm:block drop-shadow-sm"
+            >
+              Bespoke Hairdressing, Balayage Color Artistry & Couture Skin Rituals across Kolkata.
+            </motion.p>
+          </div>
+
+          {/* Explore Service Menu Action */}
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2, ease: luxuryEase }}
-            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[10px] sm:text-[11px] tracking-[0.24em] uppercase text-white/90 mb-3"
-          >
-            <Sparkles size={12} className="text-[#E5B582]" />
-            <span>Philo Editorial Collection • 2026 / 2027</span>
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.35, ease: luxuryEase }}
-            className="font-heading text-3xl sm:text-4xl md:text-5xl lg:text-[54px] leading-[1.08] tracking-tight uppercase font-light text-white drop-shadow-md"
-          >
-            Where Beauty <br />
-            <span className="font-normal italic">Meets Artistry.</span>
-          </motion.h1>
-          <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.45, ease: luxuryEase }}
-            className="text-white/85 text-[12px] sm:text-[14px] font-light tracking-wide mt-2 max-w-md hidden sm:block drop-shadow-sm"
+            className="shrink-0 self-start sm:self-end"
           >
-            Bespoke Hairdressing, Balayage Color Artistry & Couture Skin Rituals across Kolkata.
-          </motion.p>
+            <button
+              type="button"
+              onClick={() => handleNavigate('services')}
+              className="group flex items-center gap-2 sm:gap-2.5 bg-white/95 hover:bg-white text-[#260805] text-[10.5px] sm:text-[12px] font-semibold tracking-[0.16em] sm:tracking-[0.2em] uppercase py-2.5 px-5 sm:py-3 sm:px-7 rounded-full backdrop-blur-md shadow-2xl transition-all duration-300 hover:scale-105 cursor-pointer"
+            >
+              <span>Explore Service Menu</span>
+              <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
+            </button>
+          </motion.div>
         </div>
-
-        {/* Explore Service Menu Action on bottom right */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.45, ease: luxuryEase }}
-          className="absolute bottom-6 sm:bottom-10 right-6 sm:right-12 z-10"
-        >
-          <button
-            type="button"
-            onClick={() => handleNavigate('services')}
-            className="group flex items-center gap-2.5 bg-white/95 hover:bg-white text-[#260805] text-[11px] sm:text-[12px] font-semibold tracking-[0.2em] uppercase py-3 px-6 sm:px-7 rounded-full backdrop-blur-md shadow-2xl transition-all duration-300 hover:scale-105 cursor-pointer"
-          >
-            <span>Explore Service Menu</span>
-            <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </button>
-        </motion.div>
       </motion.section>
 
       {/* 3. Stats Bar with increasing animated numbers */}
@@ -1423,7 +1425,7 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             onClick={handleClose}
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 30 }}
@@ -1431,42 +1433,46 @@ export default function App() {
               exit={{ opacity: 0, scale: 0.94, y: 30 }}
               transition={{ duration: 0.4, ease: luxuryEase }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white max-w-[960px] w-full shadow-2xl overflow-hidden relative grid grid-cols-1 md:grid-cols-12 rounded-2xl sm:rounded-3xl border border-neutral-100"
+              className="bg-white max-w-[960px] w-full max-h-[90dvh] shadow-2xl overflow-hidden relative flex flex-col rounded-2xl sm:rounded-3xl border border-neutral-100"
             >
-              {/* Window Controls (Minimize & Close) */}
-              <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-white/80 md:bg-white/90 backdrop-blur-xs p-1 rounded-full shadow-xs">
+              {/* Window Controls (Minimize & Close) — Always visible at top-right on mobile & desktop */}
+              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-1.5 bg-white/95 backdrop-blur-xs p-1 rounded-full shadow-md border border-neutral-200/80">
                 <button
                   type="button"
                   onClick={handleMinimize}
-                  className="p-1.5 text-neutral-600 hover:text-black hover:bg-neutral-100 rounded-full transition-colors cursor-pointer"
+                  className="p-2 sm:p-1.5 text-neutral-700 hover:text-black hover:bg-neutral-100 rounded-full transition-colors cursor-pointer"
                   title="Minimize form"
+                  aria-label="Minimize booking form"
                 >
-                  <Minus size={16} />
+                  <Minus size={17} />
                 </button>
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="p-1.5 text-neutral-600 hover:text-black hover:bg-neutral-100 rounded-full transition-colors cursor-pointer"
+                  className="p-2 sm:p-1.5 text-neutral-800 hover:text-black hover:bg-neutral-100 rounded-full transition-colors cursor-pointer"
                   title="Close form"
+                  aria-label="Close booking form"
                 >
-                  <X size={16} />
+                  <X size={18} />
                 </button>
               </div>
 
-              {/* Left Column: Portrait Photo (No black overlay, no text, clean display) */}
-              <div className="col-span-1 md:col-span-5 relative overflow-hidden bg-neutral-100 h-64 md:h-auto min-h-[260px] md:min-h-[520px]">
-                <img
-                  src="/assets/philo_card_image.jpg"
-                  alt="PHILO Hair Glow-Up"
-                  className="w-full h-full object-cover object-top md:object-center block absolute inset-0"
-                  onError={(e) => {
-                    e.currentTarget.src = "https://res.cloudinary.com/kbiolcw6/image/upload/v1793484476/PHILO2952_1_u7c0dm.jpg";
-                  }}
-                />
-              </div>
+              {/* Scrollable Modal Content */}
+              <div className="overflow-y-auto flex-1 grid grid-cols-1 md:grid-cols-12">
+                {/* Left Column: Portrait Photo (No black overlay, no text, clean display) */}
+                <div className="col-span-1 md:col-span-5 relative overflow-hidden bg-neutral-100 h-44 sm:h-56 md:h-auto min-h-[176px] md:min-h-[520px]">
+                  <img
+                    src="/assets/philo_card_image.jpg"
+                    alt="PHILO Hair Glow-Up"
+                    className="w-full h-full object-cover object-top md:object-center block absolute inset-0"
+                    onError={(e) => {
+                      e.currentTarget.src = "https://res.cloudinary.com/kbiolcw6/image/upload/v1793484476/PHILO2952_1_u7c0dm.jpg";
+                    }}
+                  />
+                </div>
 
-              {/* Right Column: Exact Form matching reference image */}
-              <div className="col-span-1 md:col-span-7 bg-white p-6 sm:p-8 md:p-10 flex flex-col justify-center">
+                {/* Right Column: Exact Form matching reference image */}
+                <div className="col-span-1 md:col-span-7 bg-white p-5 sm:p-8 md:p-10 flex flex-col justify-center">
                 {isSubmitted ? (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
@@ -1630,13 +1636,13 @@ export default function App() {
                       </div>
 
                       {/* Exact Submit Pill Button */}
-                      <div className="flex items-center justify-between pt-3">
-                        <span className="text-[10px] text-neutral-500 italic">
+                      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-3">
+                        <span className="text-[10px] text-neutral-500 italic text-center sm:text-left">
                           Sends to {form.location} WhatsApp
                         </span>
                         <button
                           type="submit"
-                          className="bg-[#612B26] hover:bg-[#73332D] text-white text-[12px] font-medium tracking-[0.16em] uppercase py-2.5 px-8 rounded-full transition-all duration-200 shadow-md cursor-pointer hover:shadow-lg active:scale-98 inline-flex items-center gap-2"
+                          className="bg-[#612B26] hover:bg-[#73332D] text-white text-[12px] font-medium tracking-[0.16em] uppercase py-2.5 px-7 sm:px-8 rounded-full transition-all duration-200 shadow-md cursor-pointer hover:shadow-lg active:scale-98 inline-flex items-center justify-center gap-2"
                         >
                           <MessageCircle size={15} />
                           SEND MASSAGE
@@ -1645,6 +1651,7 @@ export default function App() {
                     </form>
                   </>
                 )}
+              </div>
               </div>
             </motion.div>
           </motion.div>

@@ -26,8 +26,12 @@ import {
   Cloud,
   AlertCircle,
   Loader2,
+  Crop,
+  ArrowLeft,
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext.tsx';
+import type { CustomMediaItem } from '../utils/galleryStorage.ts';
+import ImageCropperModal from './ImageCropperModal.tsx';
 import {
   SECTION_LABELS,
   saveServiceToFirestore,
@@ -49,6 +53,25 @@ import {
 import { FIREBASE_PROJECT_ID } from '../firebase.ts';
 
 const luxuryEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function formatFriendlyError(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  const raw = err.message || '';
+  if (raw.startsWith('{') && raw.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.error === 'string') {
+        if (parsed.error.toLowerCase().includes('permission')) {
+          return 'Permission denied by studio security rules. Please sign out and sign back in with your authorized Google account.';
+        }
+        return parsed.error;
+      }
+    } catch {
+      // fallback to raw message
+    }
+  }
+  return raw || fallback;
+}
 
 export default function OwnerAdminModal() {
   const {
@@ -85,6 +108,7 @@ export default function OwnerAdminModal() {
   const [confirmDeleteServiceId, setConfirmDeleteServiceId] = useState<string | null>(null);
 
   // Gallery Tab State
+  const [editingMediaItem, setEditingMediaItem] = useState<CustomMediaItem | null>(null);
   const [mediaType, setMediaType] = useState<'photo' | 'video'>('photo');
   const [mediaSourceMode, setMediaSourceMode] = useState<'file' | 'url'>('url');
   const [mediaTitle, setMediaTitle] = useState('');
@@ -95,9 +119,18 @@ export default function OwnerAdminModal() {
   const [thumbnailUrlInput, setThumbnailUrlInput] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [wasCropped, setWasCropped] = useState(false);
+  const [cropperSource, setCropperSource] = useState<{ src: string; fileName: string } | null>(null);
   const [publishingMedia, setPublishingMedia] = useState(false);
   const [confirmDeleteMediaId, setConfirmDeleteMediaId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const tabBodyRef = useRef<HTMLDivElement>(null);
+
+  const scrollTabToTop = () => {
+    requestAnimationFrame(() => {
+      tabBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  };
 
   // Settings Tab State (Cloudinary config)
   const [mediaConfig, setMediaConfig] = useState<StudioMediaConfig>({
@@ -182,25 +215,46 @@ export default function OwnerAdminModal() {
 
   // --- SERVICE HANDLERS ---
   const startCreateService = () => {
+    setStatusMessage(null);
+    setConfirmDeleteServiceId(null);
     setIsCreatingService(true);
     setEditingService({
       id: `custom_${Date.now()}`,
       name: '',
-      section: 'female-hair',
-      sectionLabel: SECTION_LABELS['female-hair'],
+      section: priceSectionFilter !== 'all' ? priceSectionFilter : 'female-hair',
+      sectionLabel:
+        SECTION_LABELS[priceSectionFilter !== 'all' ? priceSectionFilter : 'female-hair'],
       subCategory: 'Signature Services',
-      gender: 'Women',
-      price: '₹',
+      gender: priceSectionFilter === 'male-hair' ? 'Men' : 'Women',
+      price: '',
       brand: '',
       description: '',
       visibility: 'public',
       isFromCloud: false,
     });
+    scrollTabToTop();
+  };
+
+  const startEditService = (svc: LiveServiceItem) => {
+    setStatusMessage(null);
+    setConfirmDeleteServiceId(null);
+    setIsCreatingService(false);
+    setEditingService({ ...svc });
+    scrollTabToTop();
   };
 
   const handleSaveService = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !editingService) return;
+    if (!editingService.name.trim()) {
+      showToast('error', 'Please enter a service name.');
+      return;
+    }
+    if (!editingService.price.trim()) {
+      showToast('error', 'Please enter a service price (e.g. ₹1,500).');
+      return;
+    }
+
     setSavingService(true);
     setStatusMessage(null);
     try {
@@ -208,6 +262,9 @@ export default function OwnerAdminModal() {
       await saveServiceToFirestore(
         {
           ...editingService,
+          name: editingService.name.trim(),
+          price: editingService.price.trim(),
+          subCategory: editingService.subCategory.trim() || 'Signature Services',
           sectionLabel: SECTION_LABELS[editingService.section],
           visibility: editingService.visibility || 'public',
         },
@@ -218,13 +275,14 @@ export default function OwnerAdminModal() {
       showToast(
         'success',
         isCreatingService
-          ? `Added "${editingService.name}" live to the website.`
-          : `Updated price for "${editingService.name}" live for all visitors.`
+          ? `Added "${editingService.name.trim()}" live to the website.`
+          : `Updated price for "${editingService.name.trim()}" live for all visitors.`
       );
       setEditingService(null);
       setIsCreatingService(false);
+      scrollTabToTop();
     } catch (err: unknown) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to save service.');
+      showToast('error', formatFriendlyError(err, 'Failed to save service.'));
     } finally {
       setSavingService(false);
     }
@@ -245,7 +303,7 @@ export default function OwnerAdminModal() {
       setConfirmDeleteServiceId(null);
       showToast('success', `Removed "${svc.name}" from public menu.`);
     } catch (err: unknown) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to remove service.');
+      showToast('error', formatFriendlyError(err, 'Failed to remove service.'));
     } finally {
       setSavingService(false);
     }
@@ -263,21 +321,100 @@ export default function OwnerAdminModal() {
       await refreshServices();
       showToast('success', `Restored "${svc.name}" to the public menu.`);
     } catch (err: unknown) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to restore service.');
+      showToast('error', formatFriendlyError(err, 'Failed to restore service.'));
     } finally {
       setSavingService(false);
     }
   };
 
   // --- GALLERY HANDLERS ---
+  const resetMediaForm = () => {
+    setEditingMediaItem(null);
+    setMediaTitle('');
+    setMediaDesc('');
+    setMediaAuthor('PHILO Studio');
+    setMediaTag('');
+    setMediaUrlInput('');
+    setThumbnailUrlInput('');
+    setSelectedFile(null);
+    setWasCropped(false);
+    if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localPreviewUrl);
+    }
+    setLocalPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (mediaConfig.cloudinaryCloudName && mediaConfig.cloudinaryUploadPreset) {
+      setMediaSourceMode('file');
+    }
+  };
+
+  const startEditMedia = (item: CustomMediaItem) => {
+    setStatusMessage(null);
+    setConfirmDeleteMediaId(null);
+    setEditingMediaItem(item);
+    setMediaType(item.type === 'video' ? 'video' : 'photo');
+    setMediaSourceMode('url');
+    setMediaTitle(item.title || '');
+    setMediaDesc(item.description || '');
+    setMediaAuthor(item.author || 'PHILO Studio');
+    setMediaTag(item.tag || '');
+    setMediaUrlInput(item.mediaUrl || '');
+    setThumbnailUrlInput(item.thumbnailUrl || '');
+    setSelectedFile(null);
+    setWasCropped(false);
+    if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localPreviewUrl);
+    }
+    setLocalPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    scrollTabToTop();
+  };
+
   const handleSelectMediaFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(localPreviewUrl);
     }
+    const nextUrl = URL.createObjectURL(file);
     setSelectedFile(file);
-    setLocalPreviewUrl(URL.createObjectURL(file));
+    setLocalPreviewUrl(nextUrl);
+    setWasCropped(false);
+    setMediaSourceMode('file');
+  };
+
+  const openCropperForCurrentPhoto = () => {
+    if (mediaType !== 'photo') return;
+    if (mediaSourceMode === 'file' && localPreviewUrl) {
+      setCropperSource({
+        src: localPreviewUrl,
+        fileName: selectedFile?.name || 'philo_photo.jpg',
+      });
+    } else if (mediaUrlInput.trim().startsWith('https://')) {
+      setCropperSource({
+        src: mediaUrlInput.trim(),
+        fileName: `${(mediaTitle.trim() || 'philo_photo').replace(/\s+/g, '_')}.jpg`,
+      });
+    }
+  };
+
+  const handleApplyCroppedPhoto = (croppedFile: File, croppedPreviewUrl: string) => {
+    if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localPreviewUrl);
+    }
+    setSelectedFile(croppedFile);
+    setLocalPreviewUrl(croppedPreviewUrl);
+    setWasCropped(true);
+    setMediaSourceMode('file');
+    setCropperSource(null);
+    if (!cloudinaryReady) {
+      showToast(
+        'error',
+        'Photo cropped! To upload cropped photos directly, add your Cloudinary Unsigned Upload Preset in the Upload Setup tab.'
+      );
+    } else {
+      showToast('success', 'Photo cropped and ready to publish.');
+    }
   };
 
   const handlePublishMedia = async (e: React.FormEvent) => {
@@ -305,41 +442,41 @@ export default function OwnerAdminModal() {
       }
 
       if (!finalMediaUrl.startsWith('https://')) {
-        throw new Error('Please enter a valid public https:// URL or configure Cloudinary upload in Settings.');
+        throw new Error('Please enter a valid public https:// URL or configure Cloudinary upload in Upload Setup.');
       }
+
+      const isEditing = Boolean(editingMediaItem);
 
       await saveGalleryItemToFirestore(
         {
+          id: editingMediaItem?.id,
           type: mediaType,
           title: mediaTitle.trim(),
+          category: editingMediaItem?.category || 'Studio Showcase',
           description:
             mediaDesc.trim() || `Curated ${mediaType} showcase by ${mediaAuthor.trim() || 'PHILO Studio'}.`,
           mediaUrl: finalMediaUrl,
           thumbnailUrl: finalThumbUrl || undefined,
+          uploadedAt: editingMediaItem?.uploadedAt,
           author: mediaAuthor.trim() || 'PHILO Studio',
           tag: mediaTag.trim() || (mediaType === 'video' ? 'Studio Reel' : 'Client Makeover'),
           visibility: 'public',
         },
         user.uid,
-        false
+        isEditing
       );
 
       await refreshGallery();
-      setMediaTitle('');
-      setMediaDesc('');
-      setMediaTag('');
-      setMediaUrlInput('');
-      setThumbnailUrlInput('');
-      setSelectedFile(null);
-      if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(localPreviewUrl);
-      }
-      setLocalPreviewUrl(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      resetMediaForm();
 
-      showToast('success', 'Published live to the website gallery for all visitors!');
+      showToast(
+        'success',
+        isEditing
+          ? 'Updated gallery item live on the website!'
+          : 'Published live to the website gallery for all visitors!'
+      );
     } catch (err: unknown) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to publish media.');
+      showToast('error', formatFriendlyError(err, 'Failed to publish media.'));
     } finally {
       setPublishingMedia(false);
     }
@@ -349,11 +486,14 @@ export default function OwnerAdminModal() {
     setStatusMessage(null);
     try {
       await deleteGalleryItemFromFirestore(id);
+      if (editingMediaItem?.id === id) {
+        resetMediaForm();
+      }
       await refreshGallery();
       setConfirmDeleteMediaId(null);
       showToast('success', 'Deleted from live gallery.');
     } catch (err: unknown) {
-      showToast('error', err instanceof Error ? err.message : 'Failed to delete gallery item.');
+      showToast('error', formatFriendlyError(err, 'Failed to delete gallery item.'));
     }
   };
 
@@ -424,8 +564,9 @@ export default function OwnerAdminModal() {
   );
 
   return (
+    <>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-black/75 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-5 bg-black/75 backdrop-blur-xs overflow-y-auto"
       onClick={closeAdminModal}
     >
       <motion.div
@@ -434,19 +575,19 @@ export default function OwnerAdminModal() {
         exit={{ opacity: 0, scale: 0.96, y: 16 }}
         transition={{ duration: 0.3, ease: luxuryEase }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full shadow-2xl border border-[#D8C4B8]/40 overflow-hidden my-auto flex flex-col max-h-[92vh]"
+        className="bg-white rounded-none sm:rounded-3xl max-w-4xl w-full shadow-2xl border-0 sm:border border-[#D8C4B8]/40 overflow-hidden my-auto flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh]"
       >
         {/* HEADER */}
-        <div className="bg-[#320805] text-white px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#83453B]/60 flex items-center justify-center text-[#E2B6A3]">
-              <ShieldCheck size={22} />
+        <div className="bg-[#320805] text-white px-4 py-3.5 sm:px-6 sm:py-5 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#83453B]/60 flex items-center justify-center text-[#E2B6A3] shrink-0">
+              <ShieldCheck size={20} />
             </div>
-            <div>
-              <span className="text-[10px] tracking-[0.24em] uppercase text-[#E2B6A3] font-semibold block">
+            <div className="min-w-0">
+              <span className="text-[9.5px] sm:text-[10px] tracking-[0.2em] uppercase text-[#E2B6A3] font-semibold block truncate">
                 Live Cloud Control • Firebase Connected
               </span>
-              <h3 className="text-base sm:text-xl font-heading uppercase tracking-wide">
+              <h3 className="text-sm sm:text-xl font-heading uppercase tracking-wide truncate">
                 Owner Studio Portal
               </h3>
             </div>
@@ -622,32 +763,36 @@ export default function OwnerAdminModal() {
             )}
 
             {/* TAB BODY */}
-            <div className="p-5 sm:p-6 overflow-y-auto flex-1">
+            <div ref={tabBodyRef} className="p-4 sm:p-6 overflow-y-auto flex-1">
               {/* =================================================
                   TAB 1: LIVE SERVICE PRICES MANAGER
                  ================================================= */}
               {adminModalTab === 'prices' && (
-                <div className="space-y-5">
-                  {/* Editor Form (Add or Edit Service) */}
+                <div className="space-y-4 sm:space-y-5">
                   {editingService ? (
+                    /* Focused Dedicated Add / Edit Service Form */
                     <form
                       onSubmit={handleSaveService}
-                      className="bg-[#FAF8F5] border border-[#E2D8D0] rounded-2xl p-5 space-y-4"
+                      className="bg-[#FAF8F5] border border-[#E2D8D0] rounded-2xl p-4 sm:p-6 space-y-4"
                     >
-                      <div className="flex items-center justify-between border-b border-[#ECE4DF] pb-3">
-                        <h4 className="font-heading text-sm uppercase tracking-wider text-[#260805]">
-                          {isCreatingService ? 'Add New Service' : `Edit: ${editingService.name}`}
-                        </h4>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingService(null);
-                            setIsCreatingService(false);
-                          }}
-                          className="text-xs text-[#6F6864] hover:text-black cursor-pointer"
-                        >
-                          Cancel
-                        </button>
+                      <div className="flex items-center justify-between gap-2 border-b border-[#ECE4DF] pb-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingService(null);
+                              setIsCreatingService(false);
+                              setStatusMessage(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#DCD5CD] text-[11px] font-semibold text-[#554D48] hover:text-black cursor-pointer shrink-0"
+                          >
+                            <ArrowLeft size={13} />
+                            <span>Back</span>
+                          </button>
+                          <h4 className="font-heading text-xs sm:text-sm uppercase tracking-wider text-[#260805] truncate">
+                            {isCreatingService ? 'Add New Service' : `Edit: ${editingService.name}`}
+                          </h4>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -658,13 +803,14 @@ export default function OwnerAdminModal() {
                           <input
                             type="text"
                             required
+                            autoFocus={isCreatingService}
                             maxLength={160}
                             value={editingService.name}
                             onChange={(e) =>
                               setEditingService({ ...editingService, name: e.target.value })
                             }
                             placeholder="e.g. Global Hair Colour"
-                            className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                            className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                           />
                         </div>
 
@@ -675,13 +821,14 @@ export default function OwnerAdminModal() {
                           <input
                             type="text"
                             required
+                            autoFocus={!isCreatingService}
                             maxLength={240}
                             value={editingService.price}
                             onChange={(e) =>
                               setEditingService({ ...editingService, price: e.target.value })
                             }
                             placeholder="e.g. ₹1,500 or Short: ₹3,500 | Long: ₹5,500"
-                            className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs font-semibold text-[#83453B] focus:border-[#83453B] outline-none"
+                            className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs font-semibold text-[#83453B] focus:border-[#83453B] outline-none"
                           />
                         </div>
 
@@ -699,7 +846,7 @@ export default function OwnerAdminModal() {
                                 sectionLabel: SECTION_LABELS[sec],
                               });
                             }}
-                            className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                            className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                           >
                             <option value="skin">Skin & Facials</option>
                             <option value="female-hair">Female Haircare</option>
@@ -721,7 +868,7 @@ export default function OwnerAdminModal() {
                               setEditingService({ ...editingService, subCategory: e.target.value })
                             }
                             placeholder="e.g. Hair Colouring & Highlights"
-                            className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                            className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                           />
                         </div>
 
@@ -737,7 +884,7 @@ export default function OwnerAdminModal() {
                                 gender: e.target.value as ServiceGender,
                               })
                             }
-                            className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                            className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                           >
                             <option value="Women">Women</option>
                             <option value="Men">Men</option>
@@ -757,7 +904,7 @@ export default function OwnerAdminModal() {
                               setEditingService({ ...editingService, brand: e.target.value })
                             }
                             placeholder="e.g. L'Oréal, Schwarzkopf, Janssen"
-                            className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                            className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                           />
                         </div>
                       </div>
@@ -774,167 +921,174 @@ export default function OwnerAdminModal() {
                             setEditingService({ ...editingService, description: e.target.value })
                           }
                           placeholder="Short description of the service..."
-                          className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none resize-none"
+                          className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none resize-none"
                         />
                       </div>
 
-                      <div className="flex items-center justify-end gap-2 pt-1">
+                      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
                         <button
                           type="button"
                           onClick={() => {
                             setEditingService(null);
                             setIsCreatingService(false);
                           }}
-                          className="px-4 py-2 rounded-xl border border-[#D5CEC8] text-xs font-medium text-[#554D48] hover:bg-white cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl border border-[#D5CEC8] text-xs font-medium text-[#554D48] hover:bg-white cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={savingService}
-                          className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#83453B] hover:bg-[#6e362e] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#83453B] hover:bg-[#6e362e] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer disabled:opacity-50"
                         >
                           {savingService ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-                          <span>Save Live Price</span>
+                          <span>{isCreatingService ? 'Add Live Service' : 'Save Live Price'}</span>
                         </button>
                       </div>
                     </form>
                   ) : (
-                    /* Search + Filter + Add Button */
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                      <div className="flex flex-1 items-center gap-2">
-                        <div className="relative flex-1">
-                          <Search
-                            size={14}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A8E85]"
-                          />
-                          <input
-                            type="text"
-                            value={priceSearch}
-                            onChange={(e) => setPriceSearch(e.target.value)}
-                            placeholder="Search service or price to edit..."
-                            className="w-full pl-9 pr-3 py-2 border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
-                          />
+                    <>
+                      {/* Search + Filter + Add Button */}
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+                        <div className="flex flex-col xs:flex-row flex-1 items-stretch sm:items-center gap-2">
+                          <div className="relative flex-1">
+                            <Search
+                              size={14}
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A8E85]"
+                            />
+                            <input
+                              type="text"
+                              value={priceSearch}
+                              onChange={(e) => setPriceSearch(e.target.value)}
+                              placeholder="Search service or price to edit..."
+                              className="w-full pl-9 pr-3 py-2.5 border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                            />
+                          </div>
+                          <select
+                            value={priceSectionFilter}
+                            onChange={(e) =>
+                              setPriceSectionFilter(e.target.value as 'all' | ServiceSection)
+                            }
+                            className="px-3 py-2.5 border border-[#D5CEC8] rounded-xl text-xs bg-white focus:border-[#83453B] outline-none"
+                          >
+                            <option value="all">All Sections</option>
+                            <option value="skin">Skin & Facials</option>
+                            <option value="female-hair">Female Hair</option>
+                            <option value="male-hair">Male Hair</option>
+                            <option value="hands-feet">Hands & Feet</option>
+                          </select>
                         </div>
-                        <select
-                          value={priceSectionFilter}
-                          onChange={(e) =>
-                            setPriceSectionFilter(e.target.value as 'all' | ServiceSection)
-                          }
-                          className="px-3 py-2 border border-[#D5CEC8] rounded-xl text-xs bg-white focus:border-[#83453B] outline-none"
+
+                        <button
+                          type="button"
+                          onClick={startCreateService}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#260805] hover:bg-[#83453B] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
                         >
-                          <option value="all">All Sections</option>
-                          <option value="skin">Skin & Facials</option>
-                          <option value="female-hair">Female Hair</option>
-                          <option value="male-hair">Male Hair</option>
-                          <option value="hands-feet">Hands & Feet</option>
-                        </select>
+                          <Plus size={14} />
+                          <span>Add New Service</span>
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={startCreateService}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#260805] hover:bg-[#83453B] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
-                      >
-                        <Plus size={14} />
-                        <span>Add New Service</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Service Rows */}
-                  <div className="space-y-2.5">
-                    {filteredAdminServices.map((svc) => {
-                      const isDeleted = svc.visibility === 'deleted';
-                      return (
-                        <div
-                          key={svc.id}
-                          className={`p-3.5 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                            isDeleted
-                              ? 'bg-neutral-50 border-dashed border-neutral-300 opacity-70'
-                              : 'bg-white border-[#ECE4DF] hover:border-[#83453B]/40'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-heading text-xs sm:text-sm font-semibold text-[#260805]">
-                                {svc.name}
-                              </span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FAF7F5] text-[#6F6864] border border-[#ECE4DF]">
-                                {svc.sectionLabel}
-                              </span>
-                              {svc.isFromCloud && !isDeleted && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">
-                                  Live Cloud
-                                </span>
-                              )}
-                              {isDeleted && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-medium">
-                                  Hidden from Site
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs font-semibold text-[#83453B] mt-1">{svc.price}</p>
+                      {/* Service Rows */}
+                      <div className="space-y-2.5">
+                        {filteredAdminServices.length === 0 ? (
+                          <div className="p-8 text-center rounded-2xl border border-dashed border-[#D5CEC8] text-xs text-[#7A726E]">
+                            No services match your search.
                           </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {isDeleted ? (
-                              <button
-                                type="button"
-                                onClick={() => handleRestoreService(svc)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                        ) : (
+                          filteredAdminServices.map((svc) => {
+                            const isDeleted = svc.visibility === 'deleted';
+                            return (
+                              <div
+                                key={svc.id}
+                                className={`p-3.5 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                                  isDeleted
+                                    ? 'bg-neutral-50 border-dashed border-neutral-300 opacity-70'
+                                    : 'bg-white border-[#ECE4DF] hover:border-[#83453B]/40'
+                                }`}
                               >
-                                <RotateCcw size={13} />
-                                <span>Restore</span>
-                              </button>
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsCreatingService(false);
-                                    setEditingService(svc);
-                                  }}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF7F5] hover:bg-[#260805] text-[#260805] hover:text-white border border-[#E5DDD7] text-xs font-medium transition-colors cursor-pointer"
-                                >
-                                  <Pencil size={12} />
-                                  <span>Edit Price</span>
-                                </button>
-
-                                {confirmDeleteServiceId === svc.id ? (
-                                  <div className="flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteService(svc)}
-                                      className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
-                                    >
-                                      Confirm
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteServiceId(null)}
-                                      className="px-2 py-1.5 rounded-lg bg-neutral-100 text-neutral-600 text-[11px] cursor-pointer"
-                                    >
-                                      Cancel
-                                    </button>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-heading text-xs sm:text-sm font-semibold text-[#260805]">
+                                      {svc.name}
+                                    </span>
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FAF7F5] text-[#6F6864] border border-[#ECE4DF]">
+                                      {svc.sectionLabel}
+                                    </span>
+                                    {svc.isFromCloud && !isDeleted && (
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">
+                                        Live Cloud
+                                      </span>
+                                    )}
+                                    {isDeleted && (
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-medium">
+                                        Hidden from Site
+                                      </span>
+                                    )}
                                   </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteServiceId(svc.id)}
-                                    className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
-                                    title="Hide or delete service"
-                                  >
-                                    <Trash2 size={14} />
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                                  <p className="text-xs font-semibold text-[#83453B] mt-1 break-words">
+                                    {svc.price}
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {isDeleted ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRestoreService(svc)}
+                                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                                    >
+                                      <RotateCcw size={13} />
+                                      <span>Restore</span>
+                                    </button>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => startEditService(svc)}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#FAF7F5] hover:bg-[#260805] text-[#260805] hover:text-white border border-[#E5DDD7] text-xs font-medium transition-colors cursor-pointer"
+                                      >
+                                        <Pencil size={12} />
+                                        <span>Edit Price</span>
+                                      </button>
+
+                                      {confirmDeleteServiceId === svc.id ? (
+                                        <div className="flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeleteService(svc)}
+                                            className="px-2.5 py-2 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
+                                          >
+                                            Confirm
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteServiceId(null)}
+                                            className="px-2.5 py-2 rounded-lg bg-neutral-100 text-neutral-600 text-[11px] cursor-pointer"
+                                          >
+                                            Cancel
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDeleteServiceId(svc.id)}
+                                          className="p-2 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
+                                          title="Hide or delete service"
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -945,8 +1099,26 @@ export default function OwnerAdminModal() {
                 <div className="space-y-6">
                   <form
                     onSubmit={handlePublishMedia}
-                    className="bg-[#FAF8F5] border border-[#ECE4DF] rounded-2xl p-5 space-y-4"
+                    className="bg-[#FAF8F5] border border-[#ECE4DF] rounded-2xl p-4 sm:p-5 space-y-4"
                   >
+                    {editingMediaItem && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#320805] text-white px-3.5 py-2.5 rounded-xl text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Pencil size={13} className="text-[#E2B6A3] shrink-0" />
+                          <span className="truncate font-medium">
+                            Editing: <strong>{editingMediaItem.title}</strong>
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={resetMediaForm}
+                          className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold cursor-pointer shrink-0"
+                        >
+                          Cancel Edit
+                        </button>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#ECE4DF]">
                       <div className="flex items-center bg-white border border-[#DCD5CD] rounded-xl p-1 text-xs">
                         <button
@@ -959,7 +1131,7 @@ export default function OwnerAdminModal() {
                           }`}
                         >
                           <ImageIcon size={13} />
-                          <span>Add Photo</span>
+                          <span>{editingMediaItem ? 'Photo' : 'Add Photo'}</span>
                         </button>
                         <button
                           type="button"
@@ -971,7 +1143,7 @@ export default function OwnerAdminModal() {
                           }`}
                         >
                           <Video size={13} />
-                          <span>Add Video</span>
+                          <span>{editingMediaItem ? 'Video' : 'Add Video'}</span>
                         </button>
                       </div>
 
@@ -1026,7 +1198,7 @@ export default function OwnerAdminModal() {
                         ) : (
                           <div
                             onClick={() => fileInputRef.current?.click()}
-                            className="border-2 border-dashed border-[#D5CEC8] hover:border-[#83453B] rounded-xl p-6 text-center cursor-pointer bg-white transition-colors"
+                            className="border-2 border-dashed border-[#D5CEC8] hover:border-[#83453B] rounded-xl p-5 sm:p-6 text-center cursor-pointer bg-white transition-colors"
                           >
                             <input
                               ref={fileInputRef}
@@ -1043,7 +1215,7 @@ export default function OwnerAdminModal() {
                             <p className="text-xs font-semibold text-[#260805]">
                               {selectedFile
                                 ? `Selected: ${selectedFile.name}`
-                                : `Click to pick a ${mediaType} from your phone or computer`}
+                                : `Tap to pick a ${mediaType} from your phone or computer`}
                             </p>
                             <p className="text-[11px] text-[#7A726E] mt-1">
                               Uploads directly to Cloudinary ({mediaConfig.cloudinaryCloudName}) and publishes live via Firebase
@@ -1080,28 +1252,54 @@ export default function OwnerAdminModal() {
                               value={thumbnailUrlInput}
                               onChange={(e) => setThumbnailUrlInput(e.target.value)}
                               placeholder="https://res.cloudinary.com/.../poster.jpg"
-                              className="w-full px-3.5 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                              className="w-full px-3.5 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                             />
                           </div>
                         )}
                       </div>
                     )}
 
-                    {/* Live Preview */}
-                    {(localPreviewUrl || mediaUrlInput.startsWith('https://')) && (
-                      <div className="rounded-xl overflow-hidden bg-black max-h-48 flex items-center justify-center border border-[#ECE4DF]">
-                        {mediaType === 'photo' ? (
-                          <img
-                            src={mediaSourceMode === 'file' ? localPreviewUrl || '' : mediaUrlInput}
-                            alt="Preview"
-                            className="w-full h-44 object-cover"
-                          />
-                        ) : (
-                          <video
-                            src={mediaSourceMode === 'file' ? localPreviewUrl || '' : mediaUrlInput}
-                            controls
-                            className="w-full max-h-44 object-contain"
-                          />
+                    {/* Live Preview + Crop Photo Controls */}
+                    {((mediaSourceMode === 'file' && localPreviewUrl) ||
+                      (mediaSourceMode === 'url' && mediaUrlInput.trim().startsWith('https://'))) && (
+                      <div className="rounded-xl overflow-hidden bg-black border border-[#ECE4DF] relative">
+                        <div className="max-h-56 flex items-center justify-center">
+                          {mediaType === 'photo' ? (
+                            <img
+                              src={mediaSourceMode === 'file' ? localPreviewUrl || '' : mediaUrlInput.trim()}
+                              alt="Preview"
+                              className="w-full max-h-56 object-contain bg-black"
+                            />
+                          ) : (
+                            <video
+                              src={mediaSourceMode === 'file' ? localPreviewUrl || '' : mediaUrlInput.trim()}
+                              controls
+                              className="w-full max-h-56 object-contain"
+                            />
+                          )}
+                        </div>
+
+                        {mediaType === 'photo' && (
+                          <div className="bg-[#1c1311] px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/10">
+                            <span className="text-[11px] text-white/75 flex items-center gap-1.5">
+                              {wasCropped ? (
+                                <>
+                                  <Check size={13} className="text-emerald-400" />
+                                  <span className="text-emerald-300 font-medium">Cropped & Ready</span>
+                                </>
+                              ) : (
+                                <span>Adjust framing before publishing</span>
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={openCropperForCurrentPhoto}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#83453B] hover:bg-[#9b5448] text-white text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                            >
+                              <Crop size={13} />
+                              <span>Crop / Edit Photo</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}
@@ -1118,7 +1316,7 @@ export default function OwnerAdminModal() {
                           value={mediaTitle}
                           onChange={(e) => setMediaTitle(e.target.value)}
                           placeholder="e.g. Caramel Balayage Makeover"
-                          className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                          className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                         />
                       </div>
                       <div>
@@ -1131,7 +1329,7 @@ export default function OwnerAdminModal() {
                           value={mediaTag}
                           onChange={(e) => setMediaTag(e.target.value)}
                           placeholder="e.g. Lake Town · Bridal Glam"
-                          className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                          className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                         />
                       </div>
                     </div>
@@ -1147,7 +1345,7 @@ export default function OwnerAdminModal() {
                           value={mediaAuthor}
                           onChange={(e) => setMediaAuthor(e.target.value)}
                           placeholder="e.g. Philoman Lepcha"
-                          className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                          className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                         />
                       </div>
                       <div>
@@ -1160,28 +1358,44 @@ export default function OwnerAdminModal() {
                           value={mediaDesc}
                           onChange={(e) => setMediaDesc(e.target.value)}
                           placeholder="Brief styling details..."
-                          className="w-full px-3 py-2 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
+                          className="w-full px-3 py-2.5 bg-white border border-[#D5CEC8] rounded-xl text-xs focus:border-[#83453B] outline-none"
                         />
                       </div>
                     </div>
 
-                    <button
-                      type="submit"
-                      disabled={publishingMedia || (mediaSourceMode === 'file' && !cloudinaryReady)}
-                      className="w-full py-3 rounded-xl bg-[#83453B] hover:bg-[#6e362e] text-white text-xs font-semibold uppercase tracking-[0.18em] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-                    >
-                      {publishingMedia ? (
-                        <>
-                          <Loader2 size={15} className="animate-spin" />
-                          <span>Publishing Live...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={15} />
-                          <span>Publish Live to Website Gallery</span>
-                        </>
+                    <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+                      {editingMediaItem && (
+                        <button
+                          type="button"
+                          onClick={resetMediaForm}
+                          className="px-4 py-3 rounded-xl border border-[#D5CEC8] bg-white text-[#554D48] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                        >
+                          Cancel
+                        </button>
                       )}
-                    </button>
+                      <button
+                        type="submit"
+                        disabled={publishingMedia || (mediaSourceMode === 'file' && !cloudinaryReady)}
+                        className="flex-1 py-3 rounded-xl bg-[#83453B] hover:bg-[#6e362e] text-white text-xs font-semibold uppercase tracking-[0.16em] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                        {publishingMedia ? (
+                          <>
+                            <Loader2 size={15} className="animate-spin" />
+                            <span>{editingMediaItem ? 'Saving Changes...' : 'Publishing Live...'}</span>
+                          </>
+                        ) : editingMediaItem ? (
+                          <>
+                            <Check size={15} />
+                            <span>Save Gallery Changes</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus size={15} />
+                            <span>Publish Live to Website Gallery</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </form>
 
                   {/* Live Cloud Gallery Items */}
@@ -1198,32 +1412,47 @@ export default function OwnerAdminModal() {
                         {cloudGalleryList.map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[#ECE4DF] bg-white"
+                            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border bg-white ${
+                              editingMediaItem?.id === item.id
+                                ? 'border-[#83453B] ring-1 ring-[#83453B]/20'
+                                : 'border-[#ECE4DF]'
+                            }`}
                           >
-                            <div className="w-14 h-14 rounded-lg overflow-hidden bg-neutral-900 shrink-0 relative">
-                              {item.type === 'video' ? (
-                                <div className="w-full h-full flex items-center justify-center text-[#E2B6A3] bg-[#250C08]">
-                                  <Video size={18} />
-                                </div>
-                              ) : (
-                                <img
-                                  src={item.mediaUrl}
-                                  alt={item.title}
-                                  className="w-full h-full object-cover"
-                                />
-                              )}
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="w-14 h-14 rounded-lg overflow-hidden bg-neutral-900 shrink-0 relative">
+                                {item.type === 'video' ? (
+                                  <div className="w-full h-full flex items-center justify-center text-[#E2B6A3] bg-[#250C08]">
+                                    <Video size={18} />
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={item.mediaUrl}
+                                    alt={item.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                )}
+                              </div>
+
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-semibold text-[#260805] truncate">
+                                  {item.title}
+                                </p>
+                                <p className="text-[11px] text-[#7A726E] truncate">
+                                  {item.type.toUpperCase()} · {item.tag || 'Studio Showcase'} · {item.uploadedAt}
+                                </p>
+                              </div>
                             </div>
 
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-[#260805] truncate">
-                                {item.title}
-                              </p>
-                              <p className="text-[11px] text-[#7A726E] truncate">
-                                {item.type.toUpperCase()} · {item.tag || 'Studio Showcase'} · {item.uploadedAt}
-                              </p>
-                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                              <button
+                                type="button"
+                                onClick={() => startEditMedia(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF7F5] hover:bg-[#260805] text-[#260805] hover:text-white border border-[#E5DDD7] text-xs font-medium transition-colors cursor-pointer"
+                              >
+                                <Pencil size={12} />
+                                <span>Edit</span>
+                              </button>
 
-                            <div className="shrink-0">
                               {confirmDeleteMediaId === item.id ? (
                                 <div className="flex items-center gap-1.5">
                                   <button
@@ -1236,7 +1465,7 @@ export default function OwnerAdminModal() {
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteMediaId(null)}
-                                    className="px-2 py-1.5 rounded-lg bg-neutral-100 text-neutral-600 text-[11px] cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-neutral-600 text-[11px] cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -1488,5 +1717,15 @@ export default function OwnerAdminModal() {
         )}
       </motion.div>
     </div>
+
+    {cropperSource && (
+      <ImageCropperModal
+        imageSrc={cropperSource.src}
+        fileName={cropperSource.fileName}
+        onCancel={() => setCropperSource(null)}
+        onApply={handleApplyCroppedPhoto}
+      />
+    )}
+    </>
   );
 }

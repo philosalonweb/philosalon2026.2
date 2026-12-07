@@ -22,21 +22,21 @@ export default function AboutPage({ onNavigate, onOpenBooking }: AboutPageProps)
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: luxuryEase }}
-        className="w-full bg-white pt-6 pb-6 px-6 sm:px-10 lg:px-16"
+        className="w-full bg-white pt-4 pb-4 sm:pt-6 sm:pb-6 px-4 sm:px-10 lg:px-16"
       >
         {/* Top bar with Logo on TOP LEFT and Book Appointment on TOP RIGHT */}
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-3 sm:gap-4">
           {/* Logo on TOP LEFT */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="transition-transform duration-200 hover:scale-[1.02] cursor-pointer flex items-center"
+            className="transition-transform duration-200 hover:scale-[1.02] cursor-pointer flex items-center shrink-0"
             title="Philo Salon Home"
           >
             <img
               src="/assets/salon/for_print_green_logo_v2.png"
               alt="Philo Hairdressing and Make Up Studio"
-              className="h-8 sm:h-9 md:h-10 w-auto object-contain"
+              className="h-7 sm:h-9 md:h-10 w-auto object-contain"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src =
                   'https://res.cloudinary.com/kbiolcw6/image/upload/v1793619002/For_Print_Green_logo_wvplyi.png';
@@ -51,18 +51,18 @@ export default function AboutPage({ onNavigate, onOpenBooking }: AboutPageProps)
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.2 }}
-            className="bg-[#83453B] hover:bg-[#723A31] text-white text-[11px] sm:text-[12px] font-semibold tracking-[0.18em] uppercase py-2.5 px-6 sm:px-7 rounded-full transition-colors duration-200 shadow-xs cursor-pointer"
+            className="bg-[#83453B] hover:bg-[#723A31] text-white text-[10px] sm:text-[12px] font-semibold tracking-[0.12em] sm:tracking-[0.18em] uppercase py-2 px-4 sm:py-2.5 sm:px-7 rounded-full transition-colors duration-200 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             BOOK AN APPOINMENT
           </motion.button>
         </div>
 
         {/* Centered navigation links */}
-        <nav className="max-w-[1400px] mx-auto flex items-center justify-center flex-wrap gap-x-6 sm:gap-x-9 gap-y-2 text-[12px] sm:text-[13px] tracking-[0.24em] text-[#34302E] font-normal pt-4 uppercase">
+        <nav className="max-w-[1400px] mx-auto flex items-center justify-center flex-wrap gap-x-3 sm:gap-x-9 gap-y-1.5 sm:gap-y-2 text-[11px] sm:text-[13px] tracking-[0.14em] sm:tracking-[0.24em] text-[#34302E] font-normal pt-3 sm:pt-4 uppercase">
           <button
             type="button"
             onClick={() => onNavigate('about')}
-            className="text-[#83453B] font-semibold tracking-[0.24em] py-1 cursor-pointer transition-colors"
+            className="text-[#83453B] font-semibold tracking-[0.14em] sm:tracking-[0.24em] py-1 cursor-pointer transition-colors"
           >
             ABOUT
           </button>
@@ -71,7 +71,7 @@ export default function AboutPage({ onNavigate, onOpenBooking }: AboutPageProps)
           <button
             type="button"
             onClick={() => onNavigate('services')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             SERVICES
           </button>
@@ -80,7 +80,7 @@ export default function AboutPage({ onNavigate, onOpenBooking }: AboutPageProps)
           <button
             type="button"
             onClick={() => onNavigate('gallery')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             GALLERY
           </button>
@@ -89,7 +89,7 @@ export default function AboutPage({ onNavigate, onOpenBooking }: AboutPageProps)
           <button
             type="button"
             onClick={() => onNavigate('location')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             LOCATION
           </button>
@@ -98,7 +98,7 @@ export default function AboutPage({ onNavigate, onOpenBooking }: AboutPageProps)
           <button
             type="button"
             onClick={() => onNavigate('contact')}
-            className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 cursor-pointer"
+            className="hover:text-[#83453B] tracking-[0.14em] sm:tracking-[0.24em] transition-colors py-1 cursor-pointer"
           >
             CONTACT
           </button>
