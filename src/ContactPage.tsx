@@ -63,7 +63,7 @@ export default function ContactPage({ onNavigate, onOpenBooking }: ContactPagePr
     },
     {
       q: 'What are your salon timings?',
-      a: 'We are open Monday through Sunday from 10:00 AM to 8:00 PM at both our Lake Town and Sodepur locations.',
+      a: 'We are open Monday through Sunday (Mon - Sun : 10:00 AM - 9:00 PM) at our Lake Town, H.B. Town, and Parthapur locations.',
     },
     {
       q: 'Do you provide consultation before the services?',
@@ -263,7 +263,7 @@ export default function ContactPage({ onNavigate, onOpenBooking }: ContactPagePr
               OPENING HOURS
             </div>
             <div className="text-[#33302E] text-[13px]">
-              Mon - Sun : 10:00 AM - 8:00 PM
+              Mon - Sun : 10:00 AM - 9:00 PM
             </div>
           </motion.div>
 
@@ -530,12 +530,12 @@ export default function ContactPage({ onNavigate, onOpenBooking }: ContactPagePr
                       <div className="flex items-center gap-1.5">
                         <span className="text-neutral-500 font-medium text-xs">Parthopur:</span>
                         <a
-                          href="https://wa.me/91629061165"
+                          href="https://wa.me/916290611165"
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[#83453B] font-semibold hover:underline"
                         >
-                          +91 62906 1165
+                          +91 62906 11165
                         </a>
                       </div>
                     </div>

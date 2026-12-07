@@ -4,7 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { X, ExternalLink, CheckCircle2, ChevronRight, Phone, MapPin } from 'lucide-react';
+import { X, ChevronRight, Lock } from 'lucide-react';
+import { useStudio } from '../context/StudioContext.tsx';
 
 interface FooterProps {
   onNavigate?: (page: 'home' | 'about' | 'contact' | 'location' | 'gallery' | 'services', hash?: string) => void;
@@ -14,9 +15,9 @@ interface FooterProps {
 export const SALON_BRANCHES = [
   {
     name: 'Parthopur',
-    number: '629061165',
-    waNumber: '91629061165',
-    display: '+91 62906 1165',
+    number: '6290611165',
+    waNumber: '916290611165',
+    display: '+91 62906 11165',
     area: 'Sodepur / Parthapur Bazar, Kolkata',
     mapUrl: 'https://share.google/C5GLlMjhqQq68LQHa',
   },
@@ -39,11 +40,21 @@ export const SALON_BRANCHES = [
 ];
 
 export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
+  const { openAdminModal, isAdmin } = useStudio();
   // WhatsApp Branch Selector Modal
   const [isWaModalOpen, setIsWaModalOpen] = useState(false);
 
-  // Informational modals for Support links
-  const [activeModal, setActiveModal] = useState<'faq' | 'franchise' | 'membership' | 'blogs' | null>(null);
+  const handleNavClick = (page: 'about' | 'services' | 'gallery' | 'location' | 'contact') => {
+    if (onNavigate) {
+      onNavigate(page);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleGalleryDoubleClick = () => {
+    window.location.hash = '#gallery-upload';
+    handleNavClick('gallery');
+  };
 
   const handleBookingClick = () => {
     if (onOpenBooking) {
@@ -55,7 +66,7 @@ export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
 
   const openWhatsAppBranch = (waNumber: string, branchName: string) => {
     const message = encodeURIComponent(
-      `Hello PHILO Salon (${branchName} Branch), I would like to book an appointment / enquire about your styling & beauty services.`
+      `Hello PHILO Hairdressing & Makeup Studio (${branchName} Branch), I would like to book an appointment / enquire about your styling & beauty services.`
     );
     window.open(`https://wa.me/${waNumber}?text=${message}`, '_blank', 'noopener,noreferrer');
     setIsWaModalOpen(false);
@@ -69,48 +80,58 @@ export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
           {/* LEFT & MIDDLE CONTENT AREA */}
           <div className="flex-1 py-12 sm:py-14 md:py-16 px-6 sm:px-10 lg:px-14 flex flex-col md:flex-row items-start justify-start gap-10 md:gap-12 lg:gap-14 bg-gradient-to-r from-[#ffffff] via-[#f7f7f8] to-[#ededed]">
             
-            {/* COLUMN 1: Support & Contact Us */}
+            {/* COLUMN 1: Navigation Links & Contact Us */}
             <div className="flex flex-col justify-between shrink-0 min-w-[180px] sm:min-w-[210px]">
-              {/* Support */}
+              {/* Navigation Links replacing Support */}
               <div>
                 <h3 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-[28px] text-[#141414] font-medium tracking-tight mb-1 inline-block pb-1 border-b border-[#222222]">
-                  Support
+                  Explore
                 </h3>
-                <ul className="mt-4 space-y-2.5 text-[15px] sm:text-[16px] text-[#333333]">
+                <ul className="mt-4 space-y-2.5 text-[14px] sm:text-[15px] font-medium text-[#2d2d2d] tracking-[0.14em] uppercase">
                   <li>
                     <button
                       type="button"
-                      onClick={() => setActiveModal('faq')}
-                      className="hover:text-black transition-colors cursor-pointer text-left font-normal"
+                      onClick={() => handleNavClick('about')}
+                      className="hover:text-[#83453B] hover:translate-x-1 transition-all cursor-pointer text-left block"
                     >
-                      F.A.Q's
+                      ABOUT
                     </button>
                   </li>
                   <li>
                     <button
                       type="button"
-                      onClick={() => setActiveModal('franchise')}
-                      className="hover:text-black transition-colors cursor-pointer text-left font-normal"
+                      onClick={() => handleNavClick('services')}
+                      className="hover:text-[#83453B] hover:translate-x-1 transition-all cursor-pointer text-left block"
                     >
-                      Franchise
+                      SERVICES
                     </button>
                   </li>
                   <li>
                     <button
                       type="button"
-                      onClick={() => setActiveModal('membership')}
-                      className="hover:text-black transition-colors cursor-pointer text-left font-normal"
+                      onClick={() => handleNavClick('gallery')}
+                      onDoubleClick={handleGalleryDoubleClick}
+                      className="hover:text-[#83453B] hover:translate-x-1 transition-all cursor-pointer text-left block"
                     >
-                      Membership
+                      GALLERY
                     </button>
                   </li>
                   <li>
                     <button
                       type="button"
-                      onClick={() => setActiveModal('blogs')}
-                      className="hover:text-black transition-colors cursor-pointer text-left font-normal"
+                      onClick={() => handleNavClick('location')}
+                      className="hover:text-[#83453B] hover:translate-x-1 transition-all cursor-pointer text-left block"
                     >
-                      Blogs
+                      LOCATION
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleNavClick('contact')}
+                      className="hover:text-[#83453B] hover:translate-x-1 transition-all cursor-pointer text-left block"
+                    >
+                      CONTACT
                     </button>
                   </li>
                 </ul>
@@ -247,10 +268,19 @@ export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
               </div>
 
               {/* HORIZONTAL DIVIDER & COPYRIGHT */}
-              <div className="mt-8 sm:mt-12 pt-6 border-t border-[#d5d5d5] w-full">
+              <div className="mt-8 sm:mt-12 pt-6 border-t border-[#d5d5d5] w-full flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[13px] sm:text-[14px] text-[#4d4d4d] tracking-wide">
-                  © Copyright 2026 PHILO Salon. All Rights Reserved.
+                  © Copyright 2026 PHILO Hairdressing & Makeup Studio. All Rights Reserved.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => openAdminModal('prices')}
+                  className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#6b6562] hover:text-[#83453B] transition-colors cursor-pointer"
+                  title="Owner Studio Portal — Manage Live Prices & Gallery"
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>{isAdmin ? 'Owner Portal (Active)' : 'Owner Portal'}</span>
+                </button>
               </div>
             </div>
 
@@ -304,7 +334,7 @@ export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
                   Choose Your Branch
                 </h3>
                 <p className="text-sm text-gray-500 mt-1">
-                  Select a PHILO salon branch to initiate direct WhatsApp chat.
+                  Select a branch to initiate direct WhatsApp chat with PHILO Hairdressing & Makeup Studio.
                 </p>
               </div>
               <button
@@ -352,7 +382,7 @@ export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
             </div>
 
             <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
-              <span>Operational: 10:30 AM – 8:30 PM Daily</span>
+              <span>Operational: Mon - Sun : 10:00 AM - 9:00 PM</span>
               <button
                 type="button"
                 onClick={() => {
@@ -362,169 +392,6 @@ export default function Footer({ onNavigate, onOpenBooking }: FooterProps) {
                 className="text-[#83453B] font-medium hover:underline cursor-pointer"
               >
                 Or use online booking
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SUPPORT INFORMATIONAL MODALS (FAQ, Franchise, Membership, Blogs) */}
-      {activeModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
-          onClick={() => setActiveModal(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between pb-4 border-b border-gray-100">
-              <div>
-                <span className="text-xs font-semibold tracking-wider uppercase text-[#83453B]">
-                  PHILO Salon Support
-                </span>
-                <h3 className="font-['Playfair_Display',Georgia,serif] text-2xl text-gray-900 mt-1 capitalize">
-                  {activeModal === 'faq' && "Frequently Asked Questions (F.A.Q's)"}
-                  {activeModal === 'franchise' && 'Franchise & Studio Partnerships'}
-                  {activeModal === 'membership' && 'PHILO Elite Salon Membership'}
-                  {activeModal === 'blogs' && 'Trends, Haircare & Beauty Blogs'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="text-gray-400 hover:text-gray-700 p-1.5 rounded-full hover:bg-gray-100 transition-colors"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="py-5 text-sm text-gray-600 space-y-4">
-              {activeModal === 'faq' && (
-                <>
-                  <div className="border border-gray-100 rounded-xl p-4 bg-gray-50/50">
-                    <h4 className="font-medium text-gray-900 mb-1">
-                      Do I need to book in advance for balayage or keratin?
-                    </h4>
-                    <p className="text-gray-600 text-xs sm:text-sm">
-                      Yes, our precision coloring and keratin treatments require a dedicated 2–3 hour session with Philoman Lepcha or our senior color directors. Advance booking ensures bespoke consultation and strand diagnosis.
-                    </p>
-                  </div>
-                  <div className="border border-gray-100 rounded-xl p-4 bg-gray-50/50">
-                    <h4 className="font-medium text-gray-900 mb-1">
-                      What are the salon timings across all branches?
-                    </h4>
-                    <p className="text-gray-600 text-xs sm:text-sm">
-                      All three branches (Lake Town, HB Town, and Parthopur) are open 7 days a week from 10:30 AM to 8:30 PM.
-                    </p>
-                  </div>
-                  <div className="border border-gray-100 rounded-xl p-4 bg-gray-50/50">
-                    <h4 className="font-medium text-gray-900 mb-1">
-                      What products and brands do you use?
-                    </h4>
-                    <p className="text-gray-600 text-xs sm:text-sm">
-                      We exclusively utilize dermatologically tested, conscious salon formulations including Olaplex, L'Oréal Professionnel Serie Expert, Kérastase, and organic scalp botanicals.
-                    </p>
-                  </div>
-                </>
-              )}
-
-              {activeModal === 'franchise' && (
-                <>
-                  <p className="leading-relaxed">
-                    Partner with Kolkata's premier hair & beauty destination. PHILO offers full turnkey support including studio architecture, master stylist training by Philoman Lepcha, supply chain, and digital salon marketing.
-                  </p>
-                  <div className="bg-[#83453B]/5 border border-[#83453B]/20 rounded-xl p-4">
-                    <h4 className="font-semibold text-[#83453B] mb-1">Franchise Inquiry Requirements:</h4>
-                    <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-gray-700">
-                      <li>Prime commercial location (800 – 2,000 sq.ft)</li>
-                      <li>Passion for uncompromising luxury hair & beauty craftsmanship</li>
-                      <li>Dedicated management and community focus</li>
-                    </ul>
-                  </div>
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveModal(null);
-                        openWhatsAppBranch('919330362726', 'Corporate Franchise');
-                      }}
-                      className="w-full py-3 bg-[#83453B] text-white font-medium rounded-xl hover:bg-[#6e2a23] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>Inquire via Franchise Desk WhatsApp</span>
-                      <ExternalLink className="w-4 h-4" />
-                    </button>
-                  </div>
-                </>
-              )}
-
-              {activeModal === 'membership' && (
-                <>
-                  <p className="leading-relaxed">
-                    Elevate your salon rituals with the <strong>PHILO Elite Privilege Pass</strong>. Designed for clients who value regular hair vitality, signature blowouts, and priority booking.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-                    <div className="border border-gray-200 rounded-xl p-3 bg-gray-50">
-                      <div className="text-xs uppercase font-semibold text-[#83453B]">Silver Tier</div>
-                      <div className="text-base font-bold text-gray-900 mt-0.5">15% Savings</div>
-                      <p className="text-xs text-gray-500 mt-1">Complimentary scalp analysis & 2 guest passes/year.</p>
-                    </div>
-                    <div className="border border-[#83453B] rounded-xl p-3 bg-[#83453B]/5">
-                      <div className="text-xs uppercase font-semibold text-[#83453B]">Gold VIP Tier</div>
-                      <div className="text-base font-bold text-gray-900 mt-0.5">25% Savings</div>
-                      <p className="text-xs text-gray-500 mt-1">Priority director slots, birthday pampering hamper & treatments.</p>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {activeModal === 'blogs' && (
-                <>
-                  <p className="leading-relaxed">
-                    Explore trend forecasts, editorial styling secrets, and post-color maintenance guides written by PHILO creative stylists.
-                  </p>
-                  <div className="space-y-3 mt-2">
-                    <div
-                      className="p-3 border border-gray-200 rounded-xl hover:border-gray-400 transition-colors cursor-pointer"
-                      onClick={() => {
-                        setActiveModal(null);
-                        if (onNavigate) onNavigate('gallery');
-                      }}
-                    >
-                      <span className="text-xs text-[#83453B] font-semibold">Trend Forecast 2026/27</span>
-                      <h4 className="font-medium text-gray-900 text-sm mt-0.5">
-                        French Balayage Meets Glass-Hair Texture: The Modern Kolkata Lookbook
-                      </h4>
-                      <p className="text-xs text-gray-500 mt-1">Click to view our curated 2026/27 Gallery portfolio.</p>
-                    </div>
-                    <div
-                      className="p-3 border border-gray-200 rounded-xl hover:border-gray-400 transition-colors cursor-pointer"
-                      onClick={() => {
-                        setActiveModal(null);
-                        if (onNavigate) onNavigate('about');
-                      }}
-                    >
-                      <span className="text-xs text-[#83453B] font-semibold">Behind The Scissors</span>
-                      <h4 className="font-medium text-gray-900 text-sm mt-0.5">
-                        Philoman Lepcha on Sculpting Hair as Architecture
-                      </h4>
-                      <p className="text-xs text-gray-500 mt-1">Discover our story and creative philosophy.</p>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="pt-4 border-t border-gray-100 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="px-5 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl transition-colors cursor-pointer"
-              >
-                Close
               </button>
             </div>
           </div>

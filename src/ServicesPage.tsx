@@ -21,8 +21,10 @@ import {
   TableProperties,
   ListFilter,
   Check,
+  Pencil,
 } from 'lucide-react';
 import Footer, { SALON_BRANCHES } from './components/Footer.tsx';
+import { useStudio } from './context/StudioContext.tsx';
 
 // Official PDF Link
 export const OFFICIAL_PDF_URL = '/assets/aistudio/PHILO_Salon_Full_Service_Price_List_1e67bc26.pdf';
@@ -678,6 +680,7 @@ interface ServicesPageProps {
 }
 
 export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPageProps) {
+  const { liveServices, isAdmin, openAdminModal } = useStudio();
   const [activeTab, setActiveTab] = useState<'all' | 'skin' | 'female-hair' | 'male-hair' | 'hands-feet' | 'rate-card'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGender, setSelectedGender] = useState<'all' | 'Women' | 'Men'>('all');
@@ -688,7 +691,7 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
 
   const openWhatsAppBranch = (phone: string, branchName: string, serviceName?: string) => {
     const text = encodeURIComponent(
-      `Hello Philo Salon (${branchName} Branch)! I am inquiring about "${serviceName || 'a salon appointment'}". Could you please share available appointment slots?`
+      `Hello Philo Hairdressing & Makeup Studio (${branchName} Branch)! I am inquiring about "${serviceName || 'a studio appointment'}". Could you please share available appointment slots?`
     );
     window.open(`https://wa.me/91${phone}?text=${text}`, '_blank', 'noopener,noreferrer');
     setBranchWaModal({ open: false, serviceName: '' });
@@ -700,9 +703,9 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
     }
   };
 
-  // Filtered Services List
+  // Filtered Services List (Live from Firestore merged with defaults)
   const filteredServices = useMemo(() => {
-    return SALON_SERVICES.filter((item) => {
+    return liveServices.filter((item) => {
       // Category Section
       if (activeTab === 'skin' && item.section !== 'skin') return false;
       if (activeTab === 'female-hair' && item.section !== 'female-hair') return false;
@@ -728,7 +731,7 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
 
       return true;
     });
-  }, [activeTab, selectedGender, searchQuery]);
+  }, [liveServices, activeTab, selectedGender, searchQuery]);
 
   // Group filtered services by subcategory for clean classic reading
   const groupedServices = useMemo(() => {
@@ -750,11 +753,11 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
             type="button"
             onClick={() => onNavigate('home')}
             className="flex items-center gap-3 cursor-pointer text-left"
-            aria-label="Philo Salon Home"
+            aria-label="Philo Hairdressing & Makeup Studio Home"
           >
             <img
               src="https://res.cloudinary.com/kbiolcw6/image/upload/v1793619002/For_Print_Green_logo_wvplyi.png"
-              alt="PHILO Salon"
+              alt="Philo Hairdressing & Makeup Studio"
               className="h-10 sm:h-11 w-auto object-contain"
             />
           </button>
@@ -807,7 +810,7 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
       <section className="pt-14 pb-10 px-4 sm:px-6 lg:px-8 border-b border-[#ECE4DF] bg-white text-center">
         <div className="max-w-3xl mx-auto">
           <p className="text-[11px] uppercase tracking-[0.28em] text-[#83453B] font-medium mb-3">
-            PHILO SALON & SPA • SERVICE DIRECTORY
+            PHILO HAIRDRESSING & MAKEUP STUDIO • SERVICE DIRECTORY
           </p>
           <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl uppercase tracking-[0.06em] text-[#260805] font-light mb-4">
             Service Menu & Price List
@@ -817,7 +820,7 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
             Official standardized pricing across Parthopur, HB Town, and Lake Town.
           </p>
 
-          <div className="flex items-center justify-center gap-3 mt-6">
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
             <a
               href={OFFICIAL_PDF_URL}
               target="_blank"
@@ -827,6 +830,16 @@ export default function ServicesPage({ onNavigate, onOpenBooking }: ServicesPage
               <FileText size={13} />
               <span>Download Official PDF Rate Card</span>
             </a>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => openAdminModal('prices')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#83453B] hover:bg-[#6e362e] text-white text-[11px] uppercase tracking-[0.16em] font-semibold transition-all cursor-pointer shadow-xs"
+              >
+                <Pencil size={13} />
+                <span>Manage Live Prices</span>
+              </button>
+            )}
           </div>
         </div>
       </section>

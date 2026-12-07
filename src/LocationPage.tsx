@@ -61,9 +61,9 @@ export default function LocationPage({ onNavigate, onOpenBooking }: LocationPage
     {
       id: 2,
       name: 'PARTHAPUR',
-      whatsapp: '629061165',
-      waNumber: '91629061165',
-      displayPhone: '+91 62906 1165',
+      whatsapp: '6290611165',
+      waNumber: '916290611165',
+      displayPhone: '+91 62906 11165',
       image: '/assets/salon/branch_parthapur.png',
       fallback: 'https://philosalon.in/wp-content/uploads/2025/02/2-1.png',
       addressLines: [
@@ -285,10 +285,15 @@ export default function LocationPage({ onNavigate, onOpenBooking }: LocationPage
                     {branch.name}
                   </h2>
 
-                  <div className="text-black text-[13px] sm:text-[14px] leading-relaxed max-w-[340px] mb-8 font-normal">
+                  <div className="text-black text-[13px] sm:text-[14px] leading-relaxed max-w-[340px] mb-4 font-normal">
                     {branch.addressLines.map((line, lIdx) => (
                       <p key={lIdx}>{line}</p>
                     ))}
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 text-xs text-[#33302E] font-medium tracking-wide mb-6 bg-white/70 px-3.5 py-1.5 rounded-full border border-black/10">
+                    <Clock size={13} className="text-[#83453B]" />
+                    <span>Mon - Sun : 10:00 AM - 9:00 PM</span>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -302,7 +307,7 @@ export default function LocationPage({ onNavigate, onOpenBooking }: LocationPage
                     </a>
                     <a
                       href={`https://wa.me/${branch.waNumber}?text=${encodeURIComponent(
-                        `Hello Philo Salon ${branch.name} Branch, I would like to book an appointment.`
+                        `Hello Philo Hairdressing & Makeup Studio ${branch.name} Branch, I would like to book an appointment.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"

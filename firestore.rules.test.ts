@@ -1,0 +1,181 @@
+/**
+ * Phase 0 Security Rules TDD Specification & Test Runner
+ * Verifies all "Dirty Dozen" adversarial payloads against firestore.rules.
+ * Run with Firebase Emulator Suite (`firebase emulators:exec`) when testing locally.
+ */
+
+export interface SecurityTestCase {
+  id: number;
+  name: string;
+  operation: 'get' | 'list' | 'create' | 'update' | 'delete';
+  path: string;
+  auth: { uid: string; email?: string; email_verified?: boolean } | null;
+  payload?: Record<string, unknown>;
+  expected: 'PERMISSION_DENIED' | 'ALLOWED';
+}
+
+export const DIRTY_DOZEN_TESTS: SecurityTestCase[] = [
+  {
+    id: 1,
+    name: 'Unauthenticated user cannot create a service',
+    operation: 'create',
+    path: '/services/sk-hack',
+    auth: null,
+    payload: {
+      id: 'sk-hack',
+      name: 'Free Haircut',
+      section: 'female-hair',
+      sectionLabel: 'Female Haircare',
+      subCategory: 'Haircuts',
+      gender: 'Women',
+      price: '₹0',
+      brand: '',
+      description: 'Injected',
+      visibility: 'public',
+      createdBy: 'anon',
+      updatedBy: 'anon',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    name: 'Non-admin authenticated user cannot update service prices',
+    operation: 'update',
+    path: '/services/sk-1',
+    auth: { uid: 'regular-user-123', email: 'visitor@example.com', email_verified: true },
+    payload: { price: '₹1', updatedBy: 'regular-user-123' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    name: 'Unverified email spoofing admin email is denied',
+    operation: 'create',
+    path: '/services/sk-spoof',
+    auth: { uid: 'spoof-uid', email: 'alfa2008gama@gmail.com', email_verified: false },
+    payload: { id: 'sk-spoof', name: 'Spoofed', price: '₹100' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    name: 'Non-admin cannot self-assign owner role in /admins',
+    operation: 'create',
+    path: '/admins/regular-user-123',
+    auth: { uid: 'regular-user-123', email: 'visitor@example.com', email_verified: true },
+    payload: {
+      uid: 'regular-user-123',
+      label: 'Self Promoted',
+      role: 'owner',
+      addedBy: 'regular-user-123',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    name: 'Shadow ghost field rejected on service create',
+    operation: 'create',
+    path: '/services/sk-ghost',
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: {
+      id: 'sk-ghost',
+      name: 'Valid Name',
+      section: 'skin',
+      sectionLabel: 'Skin & Facials',
+      subCategory: 'Cleanups',
+      gender: 'Unisex',
+      price: '₹1,200',
+      brand: 'Lotus',
+      description: 'Test',
+      visibility: 'public',
+      createdBy: 'admin-uid',
+      updatedBy: 'admin-uid',
+      ghostField: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    name: 'Shadow ghost field rejected on gallery update',
+    operation: 'update',
+    path: '/galleryItems/item-1',
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: { title: 'Updated', updatedBy: 'admin-uid', ghostFlag: 'injected' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    name: 'Base64 data URI rejected in galleryItems.mediaUrl',
+    operation: 'create',
+    path: '/galleryItems/blob-1',
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: {
+      id: 'blob-1',
+      type: 'photo',
+      title: 'Base64 Attempt',
+      description: 'Should fail',
+      mediaUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==',
+      uploadedAt: 'Dec 7, 2026',
+      visibility: 'public',
+      createdBy: 'admin-uid',
+      updatedBy: 'admin-uid',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    name: 'ID poisoning rejected on document ID path variable',
+    operation: 'create',
+    path: '/services/' + 'a'.repeat(150),
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: { id: 'a'.repeat(150), name: 'Long ID' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    name: 'Client-forged createdAt timestamp rejected',
+    operation: 'create',
+    path: '/services/sk-ts',
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: {
+      id: 'sk-ts',
+      name: 'Backdated Service',
+      section: 'skin',
+      sectionLabel: 'Skin & Facials',
+      subCategory: 'Cleanups',
+      gender: 'Unisex',
+      price: '₹1,000',
+      description: 'Test',
+      visibility: 'public',
+      createdBy: 'admin-uid',
+      updatedBy: 'admin-uid',
+      createdAt: '2020-01-01T00:00:00Z',
+      updatedAt: '2020-01-01T00:00:00Z',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    name: 'Immutable createdBy cannot be overwritten on update',
+    operation: 'update',
+    path: '/services/sk-1',
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: { createdBy: 'another-uid', updatedBy: 'admin-uid' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    name: 'Value poisoning oversized price string rejected on update',
+    operation: 'update',
+    path: '/services/sk-1',
+    auth: { uid: 'admin-uid', email: 'alfa2008gama@gmail.com', email_verified: true },
+    payload: { price: '₹'.repeat(500), updatedBy: 'admin-uid' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    name: 'Public visitor cannot read admin-only studioSettings',
+    operation: 'get',
+    path: '/studioSettings/mediaConfig',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+];

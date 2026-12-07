@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Salon service menu entry and live pricing record managed by studio owners.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique service identifier matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display name of the salon service."
+        },
+        "section": {
+          "type": "string",
+          "enum": ["skin", "female-hair", "male-hair", "hands-feet"],
+          "description": "Primary service category section."
+        },
+        "sectionLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable section heading."
+        },
+        "subCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Subcategory grouping within the section."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Women", "Men", "Unisex"],
+          "description": "Target client category."
+        },
+        "price": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Formatted service price or multi-tier price string."
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional product brand associated with the service."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Brief description of what the service includes."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft", "deleted"],
+          "description": "Controls public visibility or soft deletion of default services."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who created this record."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "section",
+        "sectionLabel",
+        "subCategory",
+        "gender",
+        "price",
+        "description",
+        "visibility",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryMediaItem": {
+      "title": "GalleryMediaItem",
+      "description": "Live photo or video portfolio entry displayed in the studio gallery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique gallery item identifier matching the document ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["photo", "video"],
+          "description": "Media format."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Title of the photo or video showcase."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional showcase category label."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Styling notes or description."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2048,
+          "pattern": "^https://.*$",
+          "description": "Public HTTPS URL of the hosted photo or video (e.g., Cloudinary)."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Optional HTTPS thumbnail URL for video items."
+        },
+        "uploadedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Human-readable publish date string."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Stylist or owner name."
+        },
+        "tag": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Display badge label."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"],
+          "description": "Controls whether visitors see this item."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who published this item."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last modified this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "description",
+        "mediaUrl",
+        "uploadedAt",
+        "visibility",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioSettings": {
+      "title": "StudioSettings",
+      "description": "Admin-only configuration for direct Cloudinary photo/video uploads.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Settings document ID (e.g., mediaConfig)."
+        },
+        "cloudinaryCloudName": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Cloudinary cloud name used for direct unsigned uploads."
+        },
+        "cloudinaryUploadPreset": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Cloudinary unsigned upload preset name."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "cloudinaryCloudName",
+        "cloudinaryUploadPreset",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized salon owner or staff member granted write privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the authorized admin."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name or branch role label (no PII)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "staff"],
+          "description": "Admin permission tier."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when access was granted."
+        }
+      },
+      "required": [
+        "uid",
+        "label",
+        "role",
+        "addedBy",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": {
+        "$ref": "#/entities/ServiceItem"
+      },
+      "description": "Live salon service directory entries and price overrides."
+    },
+    "/galleryItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/GalleryMediaItem"
+      },
+      "description": "Live studio portfolio photos and videos hosted via HTTPS CDN links."
+    },
+    "/studioSettings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/StudioSettings"
+      },
+      "description": "Admin-only studio upload configuration."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized owner and staff accounts with write permissions."
+    }
+  }
+}

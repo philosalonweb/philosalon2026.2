@@ -27,6 +27,7 @@ import LocationPage from './LocationPage.tsx';
 import GalleryPage from './GalleryPage.tsx';
 import Footer from './components/Footer.tsx';
 import LoadingScreen from './components/LoadingScreen.tsx';
+import OwnerAdminModal from './components/OwnerAdminModal.tsx';
 
 // Client Reviews Data Types & Initial Dataset
 interface ClientReviewItem {
@@ -205,9 +206,9 @@ export const BRANCHES = [
   {
     id: 'Parthopur',
     name: 'Parthopur',
-    whatsapp: '629061165',
-    waNumber: '91629061165',
-    displayNumber: '+91 62906 1165',
+    whatsapp: '6290611165',
+    waNumber: '916290611165',
+    displayNumber: '+91 62906 11165',
     area: 'Sodepur / Parthapur Bazar',
     mapUrl: 'https://share.google/C5GLlMjhqQq68LQHa',
   },
@@ -359,6 +360,27 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // 2-click gesture on GALLERY nav to open upload panel
+  const appGalleryClickCountRef = useRef(0);
+  const appGalleryTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleAppGalleryClick = () => {
+    appGalleryClickCountRef.current += 1;
+    if (appGalleryClickCountRef.current >= 2) {
+      window.location.hash = '#gallery-upload';
+      setCurrentPage('gallery');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      appGalleryClickCountRef.current = 0;
+      if (appGalleryTimerRef.current) clearTimeout(appGalleryTimerRef.current);
+    } else {
+      handleNavigate('gallery');
+      if (appGalleryTimerRef.current) clearTimeout(appGalleryTimerRef.current);
+      appGalleryTimerRef.current = setTimeout(() => {
+        appGalleryClickCountRef.current = 0;
+      }, 1500);
+    }
+  };
+
   const handleNavigate = (page: 'home' | 'about' | 'contact' | 'location' | 'gallery' | 'services', hash?: string) => {
     setCurrentPage(page);
     if (page === 'about') {
@@ -417,7 +439,7 @@ export default function App() {
     
     // Construct pre-filled WhatsApp message for the specific branch
     const messageLines = [
-      `*New Appointment Request - Philo Salon*`,
+      `*New Appointment Request - Philo Hairdressing & Makeup Studio*`,
       ``,
       `*Branch:* ${branchInfo.name} (${branchInfo.area})`,
       `*Client Name:* ${form.name.trim()}`,
@@ -534,13 +556,19 @@ export default function App() {
                       } else if (item === 'SERVICES') {
                         handleNavigate('services');
                       } else if (item === 'GALLERY') {
-                        handleNavigate('gallery');
+                        handleAppGalleryClick();
                       } else if (item === 'CONTACT') {
                         handleNavigate('contact');
                       } else if (item === 'LOCATION') {
                         handleNavigate('location');
                       } else {
                         handleNavigate('home', `#${item.toLowerCase()}`);
+                      }
+                    }}
+                    onDoubleClick={() => {
+                      if (item === 'GALLERY') {
+                        window.location.hash = '#gallery-upload';
+                        setCurrentPage('gallery');
                       }
                     }}
                     className="hover:text-[#83453B] tracking-[0.24em] transition-colors py-1 inline-block cursor-pointer"
@@ -978,7 +1006,7 @@ export default function App() {
             <div className="text-[#4E4845] text-[13px] sm:text-[14px] leading-[1.78] font-light space-y-4 max-w-[720px]">
               {[
                 `Every brand begins with a belief. PHILO began with a passion for transforming hair, celebrating beauty and making people feel confident in their own skin. Our story begins with Philoman Lepcha, a skilled hairstylist who spent years building his craft and relationships with clients in Sodepur. Affectionately known as "Philo" among his clients and friends, the name became more than a nickname — it became the inspiration for a vision.`,
-                `In June 2022, that vision took shape with the opening of PHILO Hair & Beauty Salon.`,
+                `In June 2022, that vision took shape with the opening of PHILO Hairdressing & Makeup Studio.`,
                 `Built on four core beliefs — Great Hair, Glamorous Skin, Happy Clients and Sustainability — PHILO was created to make beauty more personal. We believe every individual deserves an experience that reflects their personality, preferences and aspirations.`,
                 `From precision haircuts and creative colour transformations to personalised skin treatments, our approach begins with listening, understanding and crafting a look that feels uniquely yours.`,
                 `For us, beauty is not simply about changing how you look; it's about how confidently you carry yourself.`,
@@ -1794,6 +1822,8 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      {/* 14. Global Owner Studio Portal Modal (Live Prices & Gallery Cloud Sync) */}
+      <OwnerAdminModal />
     </div>
   );
 }

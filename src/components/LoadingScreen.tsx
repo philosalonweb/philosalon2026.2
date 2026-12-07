@@ -86,7 +86,7 @@ export default function LoadingScreen({
 
               <img
                 src={logoUrl}
-                alt="PHILO Salon Logo"
+                alt="PHILO Hairdressing & Makeup Studio Logo"
                 className="h-16 sm:h-20 w-auto object-contain relative z-10 drop-shadow-sm"
               />
             </motion.div>
@@ -99,7 +99,7 @@ export default function LoadingScreen({
               className="space-y-1.5 mb-8"
             >
               <h1 className="font-heading text-lg sm:text-xl uppercase tracking-[0.26em] text-[#260805] font-light">
-                PHILO SALON
+                PHILO HAIRDRESSING & MAKEUP STUDIO
               </h1>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.32em] text-[#83453B] font-medium">
                 Hairdressing • Beauty • Est. 2022

@@ -3,10 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Sparkles, Calendar, ChevronRight } from 'lucide-react';
+import {
+  X,
+  Sparkles,
+  Calendar,
+  ChevronRight,
+  Plus,
+  Video,
+  Play,
+  Film,
+  Trash2,
+  Upload,
+  Layers,
+  ShieldCheck,
+} from 'lucide-react';
 import Footer from './components/Footer.tsx';
+import type { CustomMediaItem } from './utils/galleryStorage.ts';
+import { useStudio } from './context/StudioContext.tsx';
+import { deleteGalleryItemFromFirestore } from './utils/studioFirestore.ts';
 
 const luxuryEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -16,12 +32,16 @@ interface GalleryPageProps {
 }
 
 interface GalleryItem {
-  id: number;
+  id: number | string;
   title: string;
   category: string;
   description: string;
   image: string;
   fallback: string;
+  type?: 'photo' | 'video';
+  mediaUrl?: string;
+  tag?: string;
+  uploadedAt?: string;
 }
 
 const galleryData: Record<number, GalleryItem> = {
@@ -503,15 +523,105 @@ const clientTransformations = [
 ];
 
 export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPageProps) {
+  const {
+    liveGalleryItems: customItems,
+    firestoreGalleryIds,
+    isAdmin,
+    openAdminModal,
+    refreshGallery,
+  } = useStudio();
   const [selectedBox, setSelectedBox] = useState<GalleryItem | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'photo'>('all');
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
 
-  const openItem = (num: number) => {
-    setSelectedBox(galleryData[num] || {
-      id: num,
-      title: `Philo Showcase ${num}`,
-      category: 'Artistry & Styling',
-      description: 'Capturing moments of beauty, transformation, and individual style at Philo.',
+  const handleCardDelete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isAdmin || !firestoreGalleryIds.has(id)) return;
+    if (deletingItemId === id) {
+      await deleteGalleryItemFromFirestore(id);
+      setDeletingItemId(null);
+      await refreshGallery();
+    } else {
+      setDeletingItemId(id);
+    }
+  };
+
+  // Secret 2-click gesture on "GALLERY" to open Owner Studio Portal (Photos & Videos tab)
+  const galleryClickCountRef = useRef(0);
+  const galleryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleGalleryClick = () => {
+    galleryClickCountRef.current += 1;
+    if (galleryClickCountRef.current >= 2) {
+      openAdminModal('gallery');
+      galleryClickCountRef.current = 0;
+      if (galleryTimerRef.current) clearTimeout(galleryTimerRef.current);
+    } else {
+      if (galleryTimerRef.current) clearTimeout(galleryTimerRef.current);
+      galleryTimerRef.current = setTimeout(() => {
+        galleryClickCountRef.current = 0;
+      }, 1500);
+    }
+  };
+
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#gallery-upload' || window.location.hash === '#upload') {
+        openAdminModal('gallery');
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, [openAdminModal]);
+
+  const openItem = (num: number | string) => {
+    if (typeof num === 'string') {
+      const found = customItems.find((i) => i.id === num);
+      if (found) {
+        setSelectedBox({
+          id: found.id,
+          title: found.title,
+          category: found.category || 'Studio Showcase',
+          description: found.description,
+          image: found.mediaUrl,
+          fallback: found.fallbackUrl || found.mediaUrl,
+          type: found.type,
+          mediaUrl: found.mediaUrl,
+          tag: found.tag,
+          uploadedAt: found.uploadedAt,
+        });
+        return;
+      }
+    }
+
+    if (typeof num === 'number') {
+      setSelectedBox(
+        galleryData[num] || {
+          id: num,
+          title: `Philo Showcase ${num}`,
+          category: 'Artistry & Styling',
+          description: 'Capturing moments of beauty, transformation, and individual style at Philo.',
+          image: '/assets/salon/gallery_1.jpg',
+          fallback: 'https://philosalon.in/wp-content/uploads/2025/02/DSC_7870-scaled.jpg',
+        }
+      );
+    }
+  };
+
+  const openCustomItem = (item: CustomMediaItem) => {
+    setSelectedBox({
+      id: item.id,
+      title: item.title,
+      category: item.category || 'Studio Showcase',
+      description: item.description,
+      image: item.mediaUrl,
+      fallback: item.fallbackUrl || item.mediaUrl,
+      type: item.type,
+      mediaUrl: item.mediaUrl,
+      tag: item.tag,
+      uploadedAt: item.uploadedAt,
     });
   };
 
@@ -579,8 +689,13 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
 
           <button
             type="button"
-            onClick={() => onNavigate('gallery')}
-            className="text-[#83453B] font-semibold tracking-[0.24em] py-1 cursor-pointer transition-colors"
+            onClick={() => {
+              handleGalleryClick();
+              onNavigate('gallery');
+            }}
+            onDoubleClick={() => openAdminModal('gallery')}
+            className="text-[#83453B] font-semibold tracking-[0.24em] py-1 cursor-pointer transition-colors select-none"
+            title="Gallery (Click 2 times to open Owner Portal)"
           >
             GALLERY
           </button>
@@ -605,14 +720,19 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
         </nav>
       </motion.header>
 
-      {/* 2. Top Banner Header: GALLERY */}
+      {/* 2. Top Banner Header: GALLERY (Click 2 times to open Owner Portal) */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.9, ease: luxuryEase }}
         className="w-full bg-[#320805] py-5 sm:py-6 px-4"
       >
-        <h1 className="text-white text-3xl sm:text-4xl md:text-[44px] font-bold tracking-[0.16em] uppercase text-center font-heading">
+        <h1
+          onClick={handleGalleryClick}
+          onDoubleClick={() => openAdminModal('gallery')}
+          className="text-white text-3xl sm:text-4xl md:text-[44px] font-bold tracking-[0.16em] uppercase text-center font-heading cursor-pointer select-none transition-transform active:scale-[0.99]"
+          title="Click 2 times to open Owner Portal"
+        >
           GALLERY
         </h1>
       </motion.div>
@@ -718,6 +838,156 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
           </div>
         </div>
       </section>
+
+      {/* Live Studio Reels & Client Uploads Section (Shows self-uploaded videos and photos) */}
+      {customItems.length > 0 && (
+        <section id="studio-uploads" className="w-full bg-[#FAF7F5] py-14 sm:py-16 px-4 sm:px-8 lg:px-12 border-t border-b border-[#ECE4DF] overflow-hidden">
+          <div className="max-w-[1240px] mx-auto">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[#83453B] text-[10.5px] font-semibold tracking-[0.24em] uppercase mb-1">
+                  <Film size={14} />
+                  <span>Studio Showcase Gallery · {customItems.length} Upload{customItems.length > 1 ? 's' : ''}</span>
+                </div>
+                <h3
+                  onClick={handleGalleryClick}
+                  onDoubleClick={() => openAdminModal('gallery')}
+                  className="font-heading text-2xl sm:text-3xl text-black uppercase tracking-wide cursor-pointer select-none"
+                  title="Click 2 times for Owner Uploads"
+                >
+                  Live Studio Reels & Uploads
+                </h3>
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openAdminModal('gallery')}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#83453B] hover:bg-[#6e362e] text-white text-[11px] uppercase tracking-[0.16em] font-semibold transition-all cursor-pointer shadow-xs"
+                >
+                  <Plus size={14} />
+                  <span>Add Photo / Video</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {customItems.map((item) => (
+                <motion.div
+                  key={item.id}
+                  onClick={() => openCustomItem(item)}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -6, boxShadow: '0 20px 30px -10px rgba(0,0,0,0.2)' }}
+                  className="bg-white rounded-2xl overflow-hidden border border-[#E8DFD9] shadow-sm cursor-pointer group flex flex-col transition-all duration-300 relative"
+                >
+                  {/* Media Container */}
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-black flex items-center justify-center">
+                    {item.type === 'video' ? (
+                      <>
+                        <video
+                          src={item.mediaUrl}
+                          poster={item.thumbnailUrl}
+                          preload="metadata"
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                        />
+                        <div className="absolute inset-0 bg-black/35 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                          <div className="w-12 h-12 rounded-full bg-[#83453B]/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                            <Play size={20} className="ml-0.5 fill-white" />
+                          </div>
+                        </div>
+                        <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[9px] tracking-[0.2em] uppercase font-bold py-1 px-2.5 rounded-full flex items-center gap-1.5">
+                          <Video size={11} className="text-[#E2B6A3]" />
+                          <span>Video Reel</span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <img
+                          src={item.mediaUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                          onError={(e) => {
+                            if (item.fallbackUrl) {
+                              (e.currentTarget as HTMLImageElement).src = item.fallbackUrl;
+                            }
+                          }}
+                        />
+                        <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[9px] tracking-[0.2em] uppercase font-bold py-1 px-2.5 rounded-full flex items-center gap-1.5">
+                          <Upload size={11} className="text-[#E2B6A3]" />
+                          <span>{item.tag || 'Studio Photo'}</span>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-xs text-[9.5px] text-[#D8C4B8] px-2 py-0.5 rounded font-mono">
+                      {item.uploadedAt}
+                    </div>
+                  </div>
+
+                  {/* Details */}
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[10px] tracking-[0.2em] uppercase text-[#83453B] font-semibold block mb-1">
+                        {item.tag || item.category || 'Studio Showcase'}
+                      </span>
+                      <h4 className="text-base font-heading font-bold text-black group-hover:text-[#83453B] transition-colors leading-snug">
+                        {item.title}
+                      </h4>
+                      <p className="text-[12px] text-[#6F6864] line-clamp-2 mt-1.5 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#F2ECE8] mt-3.5 flex items-center justify-between text-[11px] text-[#83453B] font-medium">
+                      <span className="tracking-wider uppercase">
+                        {item.type === 'video' ? 'Watch Clip ▶' : 'View Full Photo →'}
+                      </span>
+                      {isAdmin && firestoreGalleryIds.has(item.id) && (
+                        deletingItemId === item.id ? (
+                          <div
+                            className="flex items-center gap-1.5 animate-in fade-in"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={(e) => handleCardDelete(item.id, e)}
+                              className="bg-red-600 hover:bg-red-700 text-white text-[10.5px] font-bold px-2.5 py-1 rounded-md transition-colors cursor-pointer shadow-xs"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeletingItemId(null);
+                              }}
+                              className="text-gray-500 hover:text-black text-[10.5px] bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-md transition-colors cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => handleCardDelete(item.id, e)}
+                            className="inline-flex items-center gap-1 text-red-500 hover:text-white hover:bg-red-600 bg-red-50 px-2 py-1 rounded-md transition-colors cursor-pointer"
+                            title="Delete upload"
+                          >
+                            <Trash2 size={13} />
+                            <span className="text-[10.5px] font-medium">Delete</span>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 4. Complete Gallery Grid: Visual Showcase from philosalon.in (Black boxes and number texts removed) */}
       <section className="w-full bg-white pb-20 sm:pb-28 px-4 sm:px-8 lg:px-12 overflow-hidden">
@@ -1346,25 +1616,35 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
               transition={{ duration: 0.3, ease: luxuryEase }}
               className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#D8C4B8]/40"
             >
-              {/* Modal Image Header */}
-              <div className="relative w-full h-64 sm:h-72 bg-neutral-900 overflow-hidden">
-                <img
-                  src={selectedBox.image}
-                  alt={selectedBox.title}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = selectedBox.fallback;
-                  }}
-                />
+              {/* Modal Image/Video Header */}
+              <div className="relative w-full h-72 sm:h-80 bg-neutral-900 overflow-hidden flex items-center justify-center">
+                {selectedBox.type === 'video' ? (
+                  <video
+                    src={selectedBox.mediaUrl || selectedBox.image}
+                    controls
+                    autoPlay
+                    playsInline
+                    className="w-full h-full object-contain bg-black"
+                  />
+                ) : (
+                  <img
+                    src={selectedBox.image}
+                    alt={selectedBox.title}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = selectedBox.fallback;
+                    }}
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#260805] via-transparent to-black/40 pointer-events-none" />
                 <button
                   type="button"
                   onClick={() => setSelectedBox(null)}
-                  className="absolute top-4 right-4 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors cursor-pointer"
+                  className="absolute top-4 right-4 bg-black/60 hover:bg-black text-white p-2 rounded-full transition-colors cursor-pointer z-10"
                 >
                   <X size={18} />
                 </button>
-                <div className="absolute bottom-4 left-6 right-6">
+                <div className="absolute bottom-4 left-6 right-6 z-10">
                   <span className="text-[10px] tracking-[0.24em] uppercase text-[#D8C4B8] font-semibold block">
                     {selectedBox.category}
                   </span>
@@ -1417,6 +1697,7 @@ export default function GalleryPage({ onNavigate, onOpenBooking }: GalleryPagePr
           </div>
         )}
       </AnimatePresence>
+
     </div>
   );
 }
